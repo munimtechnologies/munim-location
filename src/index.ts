@@ -94,6 +94,13 @@ export type {
   WatchOptions,
 }
 
+export {
+  LocationButton,
+  type LocationButtonIcon,
+  type LocationButtonLabel,
+  type LocationButtonProps,
+} from './LocationButton'
+
 const MunimLocation =
   NitroModules.createHybridObject<MunimLocationSpec>('MunimLocation')
 

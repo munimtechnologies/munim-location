@@ -35,8 +35,9 @@ jobs:
           npx nitrogen
           node scripts/patch-nitro-optionals.js
           node post-script.js
-          git add --intent-to-add nitrogen
-          git diff --exit-code -- nitrogen
+          node scripts/copy-view-config.js
+          git add --intent-to-add nitrogen src/specs
+          git diff --exit-code -- nitrogen src/specs
 
       - name: Typecheck (library)
         run: npm run typecheck

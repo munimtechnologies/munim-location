@@ -20,7 +20,7 @@ Pod::Spec.new do |s|
     "ios/**/*.{m,mm}",
   ]
 
-  s.frameworks = "CoreLocation", "CoreMotion", "MapKit", "Contacts"
+  s.frameworks = "CoreLocation", "CoreLocationUI", "CoreMotion", "MapKit", "Contacts"
 
   autolinking_script = File.join(__dir__, "nitrogen/generated/ios/MunimLocation+autolinking.rb")
   if File.exist?(autolinking_script)

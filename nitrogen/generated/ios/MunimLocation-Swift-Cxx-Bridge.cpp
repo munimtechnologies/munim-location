@@ -8,6 +8,7 @@
 #include "MunimLocation-Swift-Cxx-Bridge.hpp"
 
 // Include C++ implementation defined types
+#include "HybridMunimLocationButtonSpecSwift.hpp"
 #include "HybridMunimLocationSpecSwift.hpp"
 #include "MunimLocation-Swift-Cxx-Umbrella.hpp"
 #include <NitroModules/NitroDefines.hpp>
@@ -219,6 +220,22 @@ namespace margelo::nitro::munimlocation::bridge::swift {
     }
     #endif
     MunimLocation::HybridMunimLocationSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
+    return swiftPart.toUnsafe();
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridMunimLocationButtonSpec>
+  std::shared_ptr<HybridMunimLocationButtonSpec> create_std__shared_ptr_HybridMunimLocationButtonSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
+    MunimLocation::HybridMunimLocationButtonSpec_cxx swiftPart = MunimLocation::HybridMunimLocationButtonSpec_cxx::fromUnsafe(swiftUnsafePointer);
+    return std::make_shared<margelo::nitro::munimlocation::HybridMunimLocationButtonSpecSwift>(swiftPart);
+  }
+  void* NON_NULL get_std__shared_ptr_HybridMunimLocationButtonSpec_(std__shared_ptr_HybridMunimLocationButtonSpec_ cppType) {
+    std::shared_ptr<margelo::nitro::munimlocation::HybridMunimLocationButtonSpecSwift> swiftWrapper = std::dynamic_pointer_cast<margelo::nitro::munimlocation::HybridMunimLocationButtonSpecSwift>(cppType);
+    #ifdef NITRO_DEBUG
+    if (swiftWrapper == nullptr) [[unlikely]] {
+      throw std::runtime_error("Class \"HybridMunimLocationButtonSpec\" is not implemented in Swift!");
+    }
+    #endif
+    MunimLocation::HybridMunimLocationButtonSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
     return swiftPart.toUnsafe();
   }
 

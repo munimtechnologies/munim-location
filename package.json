@@ -15,7 +15,7 @@
     "clean": "git clean -dfX",
     "release": "semantic-release",
     "build": "npm run typecheck && bob build",
-    "codegen": "nitrogen --logLevel=\"debug\" && node scripts/patch-nitro-optionals.js && npm run build && node post-script.js",
+    "codegen": "nitrogen --logLevel=\"debug\" && node scripts/patch-nitro-optionals.js && node post-script.js && node scripts/copy-view-config.js && npm run build",
     "bench:delivery": "node scripts/bench-delivery.mjs",
     "release:local": "node scripts/release-local.mjs"
   },
