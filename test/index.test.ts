@@ -7,10 +7,26 @@ import type {
   Location as LocationStruct,
   LocationBatchSource,
   MotionActivity,
+  PermissionStatus,
 } from '../src/specs/munim-location.nitro'
 
 type LocationListener = (source: LocationBatchSource, watchId: number, locations: LocationStruct[]) => void
 type EventListener = (name: string, payload: string) => void
+
+function permission(foreground: boolean): PermissionStatus {
+  return {
+    status: foreground ? 'whenInUse' : 'denied',
+    accuracy: 'full',
+    foreground,
+    background: false,
+    precise: foreground,
+    canAskAgain: false,
+    canAskAgainBackground: false,
+    locationServicesEnabled: true,
+  }
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 const mockNative = {
   locationListener: undefined as LocationListener | undefined,
@@ -32,6 +48,18 @@ const mockNative = {
   startGnssUpdates: jest.fn(() => Promise.resolve()),
   startBackgroundUpdates: jest.fn(() => Promise.resolve(true)),
   getPendingBackgroundEvents: jest.fn(() => '[]'),
+  getPermissionStatus: jest.fn(() => Promise.resolve(permission(true))),
+  requestForegroundPermission: jest.fn(() => Promise.resolve(permission(true))),
+  requestBackgroundPermission: jest.fn(() => Promise.resolve(permission(true))),
+  startSignificantLocationChanges: jest.fn(() => Promise.resolve(true)),
+  stopSignificantLocationChanges: jest.fn(),
+  addGeofence: jest.fn(() => Promise.resolve()),
+  geocode: jest.fn(() => Promise.resolve([])),
+  getMslAltitude: jest.fn(() => Promise.resolve({ altitude: 12, accuracy: 3 })),
+  getCurrentMotionActivity: jest.fn(() =>
+    Promise.resolve({ type: 'still', confidence: 'high', timestamp: 1 })
+  ),
+  getMotionActivityHistory: jest.fn(() => Promise.resolve([])),
   clearPendingBackgroundEvents: jest.fn(),
   getCurrentPosition: jest.fn(() =>
     Promise.reject(new Error('E_LOCATION_TIMEOUT: Timed out waiting for a location\n    at com.munimlocation.LocationEngine'))
@@ -40,10 +68,16 @@ const mockNative = {
 
 jest.mock('react-native-nitro-modules', () => ({
   NitroModules: { createHybridObject: () => mockNative },
+  getHostComponent: jest.fn(),
+  callback: (fn: unknown) => fn,
 }))
 jest.mock('react-native', () => ({
   AppRegistry: { registerHeadlessTask: jest.fn() },
   Platform: { OS: 'ios' },
+  StyleSheet: { create: (styles: unknown) => styles },
+  // Android's processColor answers with a signed 32-bit number.
+  processColor: (color: unknown) =>
+    color === 'red' ? 0xffff0000 | 0 : typeof color === 'string' ? undefined : color,
 }))
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -152,6 +186,8 @@ describe('option defaults', () => {
     expect(options).toMatchObject({
       batchSize: 0,
       batchIntervalMs: 0,
+      batchDistance: 0,
+      provider: 'auto',
       pauseWhenStationary: false,
       intervalMs: 5000,
     })
@@ -187,7 +223,41 @@ describe('option defaults', () => {
       measurements: false,
       navigationMessages: false,
       antennaInfo: false,
+      fullTracking: false,
+      measurementIntervalMs: 0,
     })
+  })
+
+  it('adds a geofence with every default filled', async () => {
+    await Location.addGeofence({ identifier: 'a', latitude: 1, longitude: 2, radius: 100 })
+    expect(mockNative.addGeofence).toHaveBeenCalledWith({
+      identifier: 'a',
+      latitude: 1,
+      longitude: 2,
+      radius: 100,
+      notifyOnEntry: true,
+      notifyOnExit: true,
+      notifyOnDwell: false,
+      loiteringDelayMs: 30000,
+      expirationMs: 0,
+      notifyOnStartIfInside: false,
+      notificationResponsivenessMs: 0,
+    })
+  })
+
+  it('flattens the geocoding region, 0 meaning none', async () => {
+    await Location.geocode('Main St')
+    await Location.geocode('Main St', { region: { latitude: 40, longitude: -86, radius: 5000 } })
+    const calls = mockNative.geocode.mock.calls as unknown as Array<[string, Record<string, unknown>]>
+    expect(calls[0]![1]).toEqual({
+      locale: '',
+      maxResults: 5,
+      provider: 'auto',
+      regionLatitude: 0,
+      regionLongitude: 0,
+      regionRadius: 0,
+    })
+    expect(calls[1]![1]).toMatchObject({ regionLatitude: 40, regionLongitude: -86, regionRadius: 5000 })
   })
 })
 
@@ -220,6 +290,152 @@ describe('motion activity', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     subscription.remove()
     expect(errors).toEqual(['E_MOTION_PERMISSION_DENIED'])
+  })
+})
+
+describe('motion readings', () => {
+  it('asks for one reading with a default timeout', async () => {
+    await expect(Location.getCurrentMotionActivity()).resolves.toMatchObject({ type: 'still' })
+    expect(mockNative.getCurrentMotionActivity).toHaveBeenCalledWith(15000)
+  })
+
+  it('accepts dates for the history range', async () => {
+    await Location.getMotionActivityHistory({ from: new Date(1000), to: 2000 })
+    expect(mockNative.getMotionActivityHistory).toHaveBeenCalledWith(1000, 2000)
+  })
+})
+
+describe('getMslAltitude', () => {
+  it('uses the mslAltitude of the location without a native call', async () => {
+    await expect(
+      Location.getMslAltitude({ ...fix(1), mslAltitude: 5, mslAltitudeAccuracy: 2 })
+    ).resolves.toEqual({ altitude: 5, accuracy: 2 })
+    expect(mockNative.getMslAltitude).not.toHaveBeenCalled()
+  })
+
+  it('converts the ellipsoidal altitude otherwise', async () => {
+    await expect(Location.getMslAltitude({ ...fix(1), altitude: 46 })).resolves.toEqual({
+      altitude: 12,
+      accuracy: 3,
+    })
+    expect(mockNative.getMslAltitude).toHaveBeenCalledWith(1, 2, 46, -1)
+  })
+
+  it('rejects a location without an altitude', async () => {
+    await expect(Location.getMslAltitude(fix(1))).rejects.toMatchObject({
+      code: 'E_LOCATION_UNAVAILABLE',
+    })
+  })
+})
+
+describe('geolocation (web API)', () => {
+  afterEach(() => {
+    Location.geolocation.stopObserving()
+    Location.geolocation.setRNConfiguration({})
+  })
+
+  it('asks for permission, then reports a web-shaped position', async () => {
+    mockNative.getCurrentPosition.mockImplementationOnce(
+      () => Promise.resolve({ ...fix(3), course: 90 }) as never
+    )
+    const success = jest.fn()
+    Location.geolocation.getCurrentPosition(success, undefined, {
+      enableHighAccuracy: true,
+      maximumAge: Infinity,
+    })
+    await settle()
+    expect(mockNative.requestForegroundPermission).toHaveBeenCalledTimes(1)
+    expect((mockNative.getCurrentPosition.mock.calls[0] as unknown[])[0]).toMatchObject({
+      accuracy: 'best',
+      maximumAgeMs: 1e12,
+      timeoutMs: 600000,
+    })
+    expect(success).toHaveBeenCalledWith({
+      coords: {
+        latitude: 3,
+        longitude: 2,
+        altitude: null,
+        accuracy: 5,
+        altitudeAccuracy: null,
+        heading: 90,
+        speed: null,
+      },
+      timestamp: 1_700_000_000_000,
+      mocked: false,
+    })
+  })
+
+  it('maps errors to the web codes', async () => {
+    const error = jest.fn()
+    Location.geolocation.getCurrentPosition(() => {}, error)
+    await settle()
+    expect(error).toHaveBeenLastCalledWith(expect.objectContaining({ code: 3, TIMEOUT: 3 }))
+    mockNative.requestForegroundPermission.mockResolvedValueOnce(permission(false))
+    Location.geolocation.getCurrentPosition(() => {}, error)
+    await settle()
+    expect(error).toHaveBeenLastCalledWith(expect.objectContaining({ code: 1, PERMISSION_DENIED: 1 }))
+  })
+
+  it('skips the permission request and uses the platform provider when configured', async () => {
+    Location.geolocation.setRNConfiguration({
+      skipPermissionRequests: true,
+      locationProvider: 'android',
+    })
+    const seen: number[] = []
+    const id = Location.geolocation.watchPosition(
+      (position) => seen.push(position.coords.latitude),
+      undefined,
+      { interval: 2000, distanceFilter: 7 }
+    )
+    await settle()
+    expect(mockNative.requestForegroundPermission).not.toHaveBeenCalled()
+    expect((mockNative.watchPosition.mock.calls[0] as unknown[])[0]).toMatchObject({
+      provider: 'platform',
+      intervalMs: 2000,
+      distanceFilter: 7,
+    })
+    const nativeId = mockNative.watchPosition.mock.results[0]!.value as number
+    mockNative.locationListener!('watch', nativeId, [fix(8)])
+    Location.geolocation.clearWatch(id)
+    expect(mockNative.clearWatch).toHaveBeenCalledWith(nativeId)
+    expect(seen).toEqual([8])
+  })
+
+  it('never starts a watch that was cleared during the permission prompt', async () => {
+    const id = Location.geolocation.watchPosition(() => {})
+    Location.geolocation.clearWatch(id)
+    await settle()
+    expect(mockNative.watchPosition).not.toHaveBeenCalled()
+  })
+
+  it('stops significant changes with the last watch that uses them', async () => {
+    const success = jest.fn()
+    const first = Location.geolocation.watchPosition(success, undefined, { useSignificantChanges: true })
+    const second = Location.geolocation.watchPosition(() => {}, undefined, { useSignificantChanges: true })
+    await settle()
+    mockNative.locationListener!('significantChange', 0, [fix(4)])
+    expect(success).toHaveBeenCalledTimes(1)
+    Location.geolocation.clearWatch(first)
+    expect(mockNative.stopSignificantLocationChanges).not.toHaveBeenCalled()
+    Location.geolocation.clearWatch(second)
+    expect(mockNative.stopSignificantLocationChanges).toHaveBeenCalledTimes(1)
+  })
+
+  it('installs navigator.geolocation', () => {
+    const scope = globalThis as { navigator?: { geolocation?: unknown } }
+    Location.installGeolocationPolyfill()
+    expect(scope.navigator?.geolocation).toBe(Location.geolocation)
+  })
+})
+
+describe('LocationButton', () => {
+  it('sends colours as #AARRGGBB, platform colours as the default', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { toNativeColor } = require('../src/LocationButton') as typeof import('../src/LocationButton')
+    expect(toNativeColor('red')).toBe('#ffff0000')
+    expect(toNativeColor(0x01020304 as never)).toBe('#01020304')
+    expect(toNativeColor(undefined)).toBe('')
+    expect(toNativeColor({ semantic: ['label'] } as never)).toBe('')
   })
 })
 
