@@ -1,6 +1,8 @@
 import { NitroModules } from 'react-native-nitro-modules'
 import { AppRegistry, Platform } from 'react-native'
 import { LocationError, toLocationError, type LocationErrorCode } from './errors'
+import { createGeolocation, type Geolocation } from './geolocation'
+import { createPermissionHook } from './hooks'
 import type {
   MunimLocation as MunimLocationSpec,
   AccuracyAuthorization,
@@ -100,6 +102,14 @@ export {
   type LocationButtonLabel,
   type LocationButtonProps,
 } from './LocationButton'
+export type { PermissionHookOptions, PermissionHookResult } from './hooks'
+export type {
+  Geolocation,
+  GeolocationConfiguration,
+  GeolocationOptions,
+  GeolocationPosition,
+  GeolocationPositionError,
+} from './geolocation'
 
 const MunimLocation =
   NitroModules.createHybridObject<MunimLocationSpec>('MunimLocation')
@@ -1610,6 +1620,82 @@ export function isPointWithinRadius(
   return getDistance(point, center) <= radius
 }
 
+// ========== Permission hooks ==========
+
+const onAuthorizationChanged = (
+  onChange: (permission: PermissionStatus) => void
+) => addEventListener('authorizationChanged', onChange)
+
+/**
+ * React hook for foreground permission: `[permission, request, get]`, like
+ * expo-location's `useForegroundPermissions()`. Reads the status on mount
+ * (`{ request: true }` asks for it instead) and follows later changes.
+ */
+export const useForegroundPermission = createPermissionHook(
+  getPermissionStatus,
+  () => requestForegroundPermission(),
+  onAuthorizationChanged
+)
+
+/** The same for background permission; see `requestBackgroundPermission()`. */
+export const useBackgroundPermission = createPermissionHook(
+  getPermissionStatus,
+  requestBackgroundPermission,
+  onAuthorizationChanged
+)
+
+/** The same for motion activity permission. */
+export const useMotionPermission = createPermissionHook(
+  getMotionPermission,
+  requestMotionPermission
+)
+
+// ========== Web Geolocation API ==========
+
+let significantWatchers = 0
+
+/**
+ * The web Geolocation API (`getCurrentPosition(success, error, options)`,
+ * `watchPosition`, `clearWatch`) with the extras of
+ * @react-native-community/geolocation (`requestAuthorization`,
+ * `setRNConfiguration`, `stopObserving`), for code written against either.
+ * Like them it asks for permission by itself unless
+ * `skipPermissionRequests` is set.
+ */
+export const geolocation: Geolocation = createGeolocation({
+  requestPermission: (options) => requestPermission(options),
+  getCurrentPosition,
+  watchPosition,
+  clearWatch,
+  watchSignificantChanges(onLocation, onError) {
+    const unsubscribe = addEventListener('significantLocationChange', (event) =>
+      event.locations.forEach(onLocation)
+    )
+    significantWatchers += 1
+    startSignificantLocationChanges().catch(onError)
+    let stopped = false
+    return () => {
+      if (stopped) return
+      stopped = true
+      unsubscribe()
+      significantWatchers -= 1
+      if (significantWatchers === 0) stopSignificantLocationChanges()
+    }
+  },
+})
+
+/** Installs `geolocation` as `navigator.geolocation`, for web libraries. */
+export function installGeolocationPolyfill(): void {
+  const scope = globalThis as { navigator?: { geolocation?: unknown } }
+  scope.navigator ??= {}
+  Object.defineProperty(scope.navigator, 'geolocation', {
+    value: geolocation,
+    configurable: true,
+    enumerable: true,
+    writable: true,
+  })
+}
+
 export default {
   Accuracy,
   addEventListener,
@@ -1685,6 +1771,11 @@ export default {
   stopMonitoringLocationPushes,
   isLocationAvailable,
   getCapabilities,
+  geolocation,
+  installGeolocationPolyfill,
+  useForegroundPermission,
+  useBackgroundPermission,
+  useMotionPermission,
   getDistance,
   getBearing,
   getDestination,
