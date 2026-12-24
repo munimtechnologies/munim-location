@@ -485,7 +485,7 @@ export interface GnssInfo {
 
 // ========== Geocoding ==========
 
-/** iOS geocoder backend. `auto` uses MapKit on iOS 26+ and CLGeocoder before. */
+/** iOS geocoder backend. `auto` uses MapKit on iOS 26+ and CLGeocoder before, or when a region is given. */
 export type GeocodingProvider = 'auto' | 'clgeocoder' | 'mapkit'
 
 export interface GeocodeOptions {

@@ -4,7 +4,7 @@
 //
 //  Forward and reverse geocoding. iOS 26 deprecates CLGeocoder in favour of
 //  MapKit's MKGeocodingRequest / MKReverseGeocodingRequest; `auto` uses MapKit
-//  there and CLGeocoder on older systems.
+//  there and CLGeocoder on older systems, and for geocoding in a region.
 //
 
 import Contacts
@@ -17,7 +17,10 @@ enum MunimLocationGeocoder {
     static func geocode(address: String, options: GeocodeOptions, _ completion: @escaping (Result<[Address], Error>) -> Void) {
         DispatchQueue.main.async {
 #if compiler(>=6.2)
-            if options.provider != .clgeocoder, #available(iOS 26.0, *) {
+            // With a region, `auto` stays on CLGeocoder: MKGeocodingRequest (iOS 26
+            // and 27) reads the region with latitude and longitude swapped, so it
+            // finds places thousands of kilometres outside it.
+            if options.provider == .mapkit || (options.provider == .auto && options.regionRadius <= 0), #available(iOS 26.0, *) {
                 guard let request = MKGeocodingRequest(addressString: address) else {
                     completion(.failure(MunimLocationError.make("E_GEOCODE", "Invalid address string")))
                     return
