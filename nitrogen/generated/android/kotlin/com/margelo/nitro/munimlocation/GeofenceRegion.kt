@@ -47,7 +47,10 @@ data class GeofenceRegion(
   val expirationMs: Double,
   @DoNotStrip
   @Keep
-  val notifyOnStartIfInside: Boolean
+  val notifyOnStartIfInside: Boolean,
+  @DoNotStrip
+  @Keep
+  val notificationResponsivenessMs: Double
 ) {
   /* primary constructor */
 
@@ -64,6 +67,7 @@ data class GeofenceRegion(
       && Objects.deepEquals(this.loiteringDelayMs, other.loiteringDelayMs)
       && Objects.deepEquals(this.expirationMs, other.expirationMs)
       && Objects.deepEquals(this.notifyOnStartIfInside, other.notifyOnStartIfInside)
+      && Objects.deepEquals(this.notificationResponsivenessMs, other.notificationResponsivenessMs)
   }
 
   override fun hashCode(): Int {
@@ -77,7 +81,8 @@ data class GeofenceRegion(
       notifyOnDwell,
       loiteringDelayMs,
       expirationMs,
-      notifyOnStartIfInside
+      notifyOnStartIfInside,
+      notificationResponsivenessMs
     ).contentDeepHashCode()
   }
 
@@ -89,8 +94,8 @@ data class GeofenceRegion(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(identifier: String, latitude: Double, longitude: Double, radius: Double, notifyOnEntry: Boolean, notifyOnExit: Boolean, notifyOnDwell: Boolean, loiteringDelayMs: Double, expirationMs: Double, notifyOnStartIfInside: Boolean): GeofenceRegion {
-      return GeofenceRegion(identifier, latitude, longitude, radius, notifyOnEntry, notifyOnExit, notifyOnDwell, loiteringDelayMs, expirationMs, notifyOnStartIfInside)
+    private fun fromCpp(identifier: String, latitude: Double, longitude: Double, radius: Double, notifyOnEntry: Boolean, notifyOnExit: Boolean, notifyOnDwell: Boolean, loiteringDelayMs: Double, expirationMs: Double, notifyOnStartIfInside: Boolean, notificationResponsivenessMs: Double): GeofenceRegion {
+      return GeofenceRegion(identifier, latitude, longitude, radius, notifyOnEntry, notifyOnExit, notifyOnDwell, loiteringDelayMs, expirationMs, notifyOnStartIfInside, notificationResponsivenessMs)
     }
   }
 }

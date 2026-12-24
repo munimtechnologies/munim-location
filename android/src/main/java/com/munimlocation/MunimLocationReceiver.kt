@@ -25,6 +25,7 @@ class MunimLocationReceiver : BroadcastReceiver() {
       LocationEngine.ACTION_SIGNIFICANT -> deliverLocations(context, intent, LocationBatchSource.SIGNIFICANTCHANGE)
       LocationEngine.ACTION_GEOFENCE -> deliverGeofence(context, intent)
       LocationMotion.ACTION_ACTIVITY -> LocationMotion.handleIntent(context, intent)
+      LocationMotion.ACTION_ACTIVITY_SAMPLE -> LocationMotion.handleSample(context, intent)
     }
   }
 

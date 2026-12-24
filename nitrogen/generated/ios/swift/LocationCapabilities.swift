@@ -18,8 +18,8 @@ public extension LocationCapabilities {
   /**
    * Create a new instance of `LocationCapabilities`.
    */
-  init(platform: String, osVersion: String, locationServicesEnabled: Bool, headingAvailable: Bool, significantChangeAvailable: Bool, visitsAvailable: Bool, regionMonitoringAvailable: Bool, maxMonitoredRegions: Double, geofencingEngine: String, beaconRangingAvailable: Bool, beaconMonitoringAvailable: Bool, liveUpdatesAvailable: Bool, serviceSessionAvailable: Bool, backgroundActivitySessionAvailable: Bool, temporaryFullAccuracyAvailable: Bool, altimeterAvailable: Bool, absoluteAltitudeAvailable: Bool, gnssStatusAvailable: Bool, nmeaAvailable: Bool, gnssMeasurementsAvailable: Bool, gnssNavigationMessagesAvailable: Bool, fusedLocationAvailable: Bool, fusedOrientationAvailable: Bool, geocoderAvailable: Bool, mockLocationAvailable: Bool, backgroundLocationModeEnabled: Bool, locationPushAvailable: Bool, motionActivityAvailable: Bool, gnssAntennaInfoAvailable: Bool) {
-    self.init(std.string(platform), std.string(osVersion), locationServicesEnabled, headingAvailable, significantChangeAvailable, visitsAvailable, regionMonitoringAvailable, maxMonitoredRegions, std.string(geofencingEngine), beaconRangingAvailable, beaconMonitoringAvailable, liveUpdatesAvailable, serviceSessionAvailable, backgroundActivitySessionAvailable, temporaryFullAccuracyAvailable, altimeterAvailable, absoluteAltitudeAvailable, gnssStatusAvailable, nmeaAvailable, gnssMeasurementsAvailable, gnssNavigationMessagesAvailable, fusedLocationAvailable, fusedOrientationAvailable, geocoderAvailable, mockLocationAvailable, backgroundLocationModeEnabled, locationPushAvailable, motionActivityAvailable, gnssAntennaInfoAvailable)
+  init(platform: String, osVersion: String, locationServicesEnabled: Bool, headingAvailable: Bool, significantChangeAvailable: Bool, visitsAvailable: Bool, regionMonitoringAvailable: Bool, maxMonitoredRegions: Double, geofencingEngine: String, beaconRangingAvailable: Bool, beaconMonitoringAvailable: Bool, liveUpdatesAvailable: Bool, serviceSessionAvailable: Bool, backgroundActivitySessionAvailable: Bool, temporaryFullAccuracyAvailable: Bool, altimeterAvailable: Bool, absoluteAltitudeAvailable: Bool, gnssStatusAvailable: Bool, nmeaAvailable: Bool, gnssMeasurementsAvailable: Bool, gnssNavigationMessagesAvailable: Bool, fusedLocationAvailable: Bool, fusedOrientationAvailable: Bool, geocoderAvailable: Bool, mockLocationAvailable: Bool, backgroundLocationModeEnabled: Bool, locationPushAvailable: Bool, motionActivityAvailable: Bool, gnssAntennaInfoAvailable: Bool, motionActivityHistoryAvailable: Bool, mslAltitudeConversionAvailable: Bool, systemLocationButtonAvailable: Bool, widgetUpdatesAuthorized: Bool, maxGeofenceRadius: Double) {
+    self.init(std.string(platform), std.string(osVersion), locationServicesEnabled, headingAvailable, significantChangeAvailable, visitsAvailable, regionMonitoringAvailable, maxMonitoredRegions, std.string(geofencingEngine), beaconRangingAvailable, beaconMonitoringAvailable, liveUpdatesAvailable, serviceSessionAvailable, backgroundActivitySessionAvailable, temporaryFullAccuracyAvailable, altimeterAvailable, absoluteAltitudeAvailable, gnssStatusAvailable, nmeaAvailable, gnssMeasurementsAvailable, gnssNavigationMessagesAvailable, fusedLocationAvailable, fusedOrientationAvailable, geocoderAvailable, mockLocationAvailable, backgroundLocationModeEnabled, locationPushAvailable, motionActivityAvailable, gnssAntennaInfoAvailable, motionActivityHistoryAvailable, mslAltitudeConversionAvailable, systemLocationButtonAvailable, widgetUpdatesAuthorized, maxGeofenceRadius)
   }
 
   @inline(__always)
@@ -165,5 +165,30 @@ public extension LocationCapabilities {
   @inline(__always)
   var gnssAntennaInfoAvailable: Bool {
     return self.__gnssAntennaInfoAvailable
+  }
+  
+  @inline(__always)
+  var motionActivityHistoryAvailable: Bool {
+    return self.__motionActivityHistoryAvailable
+  }
+  
+  @inline(__always)
+  var mslAltitudeConversionAvailable: Bool {
+    return self.__mslAltitudeConversionAvailable
+  }
+  
+  @inline(__always)
+  var systemLocationButtonAvailable: Bool {
+    return self.__systemLocationButtonAvailable
+  }
+  
+  @inline(__always)
+  var widgetUpdatesAuthorized: Bool {
+    return self.__widgetUpdatesAuthorized
+  }
+  
+  @inline(__always)
+  var maxGeofenceRadius: Double {
+    return self.__maxGeofenceRadius
   }
 }

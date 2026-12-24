@@ -50,7 +50,13 @@ data class GnssInfo(
   val hasSatellitePvt: Boolean,
   @DoNotStrip
   @Keep
-  val hasAccumulatedDeltaRange: Boolean
+  val hasAccumulatedDeltaRange: Boolean,
+  @DoNotStrip
+  @Keep
+  val capabilities: Array<GnssCapability>,
+  @DoNotStrip
+  @Keep
+  val signalTypes: Array<GnssSignalType>
 ) {
   /* primary constructor */
 
@@ -68,6 +74,8 @@ data class GnssInfo(
       && Objects.deepEquals(this.hasLowPowerMode, other.hasLowPowerMode)
       && Objects.deepEquals(this.hasSatellitePvt, other.hasSatellitePvt)
       && Objects.deepEquals(this.hasAccumulatedDeltaRange, other.hasAccumulatedDeltaRange)
+      && Objects.deepEquals(this.capabilities, other.capabilities)
+      && Objects.deepEquals(this.signalTypes, other.signalTypes)
   }
 
   override fun hashCode(): Int {
@@ -82,7 +90,9 @@ data class GnssInfo(
       hasMeasurementCorrections,
       hasLowPowerMode,
       hasSatellitePvt,
-      hasAccumulatedDeltaRange
+      hasAccumulatedDeltaRange,
+      capabilities,
+      signalTypes
     ).contentDeepHashCode()
   }
 
@@ -94,8 +104,8 @@ data class GnssInfo(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(supported: Boolean, hardwareModelName: String?, yearOfHardware: Double?, hasMeasurements: Boolean, hasNavigationMessages: Boolean, hasAntennaInfo: Boolean, hasSatelliteBlocklist: Boolean, hasMeasurementCorrections: Boolean, hasLowPowerMode: Boolean, hasSatellitePvt: Boolean, hasAccumulatedDeltaRange: Boolean): GnssInfo {
-      return GnssInfo(supported, hardwareModelName, yearOfHardware, hasMeasurements, hasNavigationMessages, hasAntennaInfo, hasSatelliteBlocklist, hasMeasurementCorrections, hasLowPowerMode, hasSatellitePvt, hasAccumulatedDeltaRange)
+    private fun fromCpp(supported: Boolean, hardwareModelName: String?, yearOfHardware: Double?, hasMeasurements: Boolean, hasNavigationMessages: Boolean, hasAntennaInfo: Boolean, hasSatelliteBlocklist: Boolean, hasMeasurementCorrections: Boolean, hasLowPowerMode: Boolean, hasSatellitePvt: Boolean, hasAccumulatedDeltaRange: Boolean, capabilities: Array<GnssCapability>, signalTypes: Array<GnssSignalType>): GnssInfo {
+      return GnssInfo(supported, hardwareModelName, yearOfHardware, hasMeasurements, hasNavigationMessages, hasAntennaInfo, hasSatelliteBlocklist, hasMeasurementCorrections, hasLowPowerMode, hasSatellitePvt, hasAccumulatedDeltaRange, capabilities, signalTypes)
     }
   }
 }

@@ -52,6 +52,41 @@ final class MunimLocationMotion {
         }
     }
 
+    /// One reading now: the running stream's latest one, else the first a
+    /// short-lived consumer gets.
+    func currentActivity(timeoutMs: Double, _ completion: @escaping (Result<MotionActivity, Error>) -> Void) {
+        MunimLocationCore.onMain {
+            let key = "current-\(MunimLocationCore.shared.generateId())"
+            var finished = false
+            let finish: (Result<MotionActivity, Error>) -> Void = { result in
+                guard !finished else { return }
+                finished = true
+                self.removeObserver(key)
+                completion(result)
+            }
+            self.addObserver(key) { finish(.success($0)) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0.5, timeoutMs / 1000)) {
+                finish(.failure(MunimLocationError.make("E_LOCATION_TIMEOUT", "Timed out waiting for a motion activity")))
+            }
+        }
+    }
+
+    /// Activities Core Motion recorded between two times (epoch ms). It keeps
+    /// seven days, also from while the app was not running.
+    func history(from: Double, to: Double, _ completion: @escaping (Result<[MotionActivity], Error>) -> Void) {
+        manager.queryActivityStarting(
+            from: Date(timeIntervalSince1970: from / 1000),
+            to: Date(timeIntervalSince1970: to / 1000),
+            to: .main
+        ) { activities, error in
+            if let error {
+                completion(.failure(MunimLocationError.make("E_LOCATION_ERROR", error.localizedDescription)))
+                return
+            }
+            completion(.success((activities ?? []).map(Self.convert)))
+        }
+    }
+
     /// Registers a consumer and starts the stream if needed. When the stream
     /// was already running its current activity is replayed, so the new
     /// consumer starts from the present state (a fresh stream reports it by
@@ -88,7 +123,8 @@ final class MunimLocationMotion {
             }
             self.current = converted
             self.last = converted
-            self.observers.values.forEach { $0(converted) }
+            // A copy: one-shot consumers remove themselves while it runs.
+            Array(self.observers.values).forEach { $0(converted) }
         }
     }
 

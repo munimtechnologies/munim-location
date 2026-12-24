@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.GnssAntennaInfo
+import android.location.GnssCapabilities
+import android.location.GnssMeasurement
+import android.location.GnssMeasurementRequest
 import android.location.GnssMeasurementsEvent
 import android.location.GnssNavigationMessage
 import android.location.GnssStatus
@@ -13,8 +16,10 @@ import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.location.LocationRequestCompat
 import android.os.Build
+import com.margelo.nitro.munimlocation.GnssCapability
 import com.margelo.nitro.munimlocation.GnssInfo
 import com.margelo.nitro.munimlocation.GnssOptions
+import com.margelo.nitro.munimlocation.GnssSignalType
 
 /** Android GNSS status, NMEA, and opt-in raw measurements / navigation messages. */
 @SuppressLint("MissingPermission")
@@ -44,6 +49,162 @@ object LocationGnss {
     block()
   } catch (_: Throwable) {
     false
+  }
+
+  /** Android 14+ capability flags that are not a boolean of their own in [GnssInfo]. */
+  private fun capabilities(caps: GnssCapabilities): Array<GnssCapability> {
+    if (Build.VERSION.SDK_INT < 34) return emptyArray()
+    val supported = mutableListOf<GnssCapability>()
+    fun add(name: GnssCapability, has: () -> Boolean) {
+      if (capability(has)) supported.add(name)
+    }
+    add(GnssCapability.SCHEDULING) { caps.hasScheduling() }
+    add(GnssCapability.MSB) { caps.hasMsb() }
+    add(GnssCapability.MSA) { caps.hasMsa() }
+    add(GnssCapability.SINGLESHOTFIX) { caps.hasSingleShotFix() }
+    add(GnssCapability.ONDEMANDTIME) { caps.hasOnDemandTime() }
+    add(GnssCapability.GEOFENCING) { caps.hasGeofencing() }
+    add(GnssCapability.MEASUREMENTCORRELATIONVECTORS) { caps.hasMeasurementCorrelationVectors() }
+    add(GnssCapability.MEASUREMENTCORRECTIONSFORDRIVING) { caps.hasMeasurementCorrectionsForDriving() }
+    add(GnssCapability.MEASUREMENTCORRECTIONSLOSSATS) { caps.hasMeasurementCorrectionsLosSats() }
+    add(GnssCapability.MEASUREMENTCORRECTIONSEXCESSPATHLENGTH) { caps.hasMeasurementCorrectionsExcessPathLength() }
+    add(GnssCapability.MEASUREMENTCORRECTIONSREFLECTINGPLANE) { caps.hasMeasurementCorrectionsReflectingPlane() }
+    add(GnssCapability.POWERTOTAL) { caps.hasPowerTotal() }
+    add(GnssCapability.POWERSINGLEBANDTRACKING) { caps.hasPowerSinglebandTracking() }
+    add(GnssCapability.POWERMULTIBANDTRACKING) { caps.hasPowerMultibandTracking() }
+    add(GnssCapability.POWERSINGLEBANDACQUISITION) { caps.hasPowerSinglebandAcquisition() }
+    add(GnssCapability.POWERMULTIBANDACQUISITION) { caps.hasPowerMultibandAcquisition() }
+    add(GnssCapability.POWEROTHERMODES) { caps.hasPowerOtherModes() }
+    add(GnssCapability.ENGINERESTARTAFTERPOWERMODECHANGE) {
+      // Android 17; by name, so apps on an older compileSdk still build.
+      Build.VERSION.SDK_INT >= 37 &&
+        GnssCapabilities::class.java.getMethod("hasGnssEngineRestartAfterPowerModeChange").invoke(caps) == true
+    }
+    return supported.toTypedArray()
+  }
+
+  private fun signalTypes(caps: GnssCapabilities): Array<GnssSignalType> {
+    if (Build.VERSION.SDK_INT < 34) return emptyArray()
+    return try {
+      caps.gnssSignalTypes.map {
+        GnssSignalType(
+          constellation = constellation(it.constellationType),
+          carrierFrequencyHz = it.carrierFrequencyHz,
+          codeType = it.codeType
+        )
+      }.toTypedArray()
+    } catch (_: Throwable) {
+      emptyArray()
+    }
+  }
+
+  /**
+   * Android 17 per-satellite getters of GnssStatus. Found by name, so apps
+   * on an older compileSdk still build.
+   */
+  private object SatelliteDetails {
+    private fun method(name: String) = runCatching {
+      GnssStatus::class.java.getMethod(name, Int::class.javaPrimitiveType)
+    }.getOrNull()
+
+    private val fields = if (Build.VERSION.SDK_INT < 37) {
+      emptyList()
+    } else {
+      listOf(
+        Triple("codeType", method("hasCodeType"), method("getCodeType")),
+        Triple("elapsedRealtimeNanos", method("hasElapsedRealtimeNanos"), method("getElapsedRealtimeNanos")),
+        Triple(
+          "elapsedRealtimeUncertaintyNanos",
+          method("hasElapsedRealtimeUncertaintyNanos"),
+          method("getElapsedRealtimeUncertaintyNanos")
+        )
+      )
+    }
+
+    fun addTo(satellite: MutableMap<String, Any?>, status: GnssStatus, index: Int) {
+      for ((name, has, get) in fields) {
+        if (has == null || get == null) continue
+        try {
+          if (has.invoke(status, index) == true) satellite[name] = get.invoke(status, index)
+        } catch (_: Throwable) {
+        }
+      }
+    }
+  }
+
+  private fun corrections(corrections: GnssAntennaInfo.SphericalCorrections?): Map<String, Any?>? {
+    if (corrections == null || Build.VERSION.SDK_INT < 30) return null
+    return mapOf(
+      "deltaTheta" to corrections.deltaTheta,
+      "deltaPhi" to corrections.deltaPhi,
+      "corrections" to corrections.correctionsArray.map { it.toList() },
+      "uncertainties" to corrections.correctionUncertaintiesArray.map { it.toList() }
+    )
+  }
+
+  private fun clockMap(event: GnssMeasurementsEvent): Map<String, Any?> {
+    val clock = event.clock
+    val map = mutableMapOf<String, Any?>(
+      "timeNanos" to clock.timeNanos.toDouble(),
+      // A JavaScript number holds 53 bits: about 128 ns (38 m) is lost in a
+      // GPS-epoch time, too much for a pseudorange.
+      "timeNanosExact" to clock.timeNanos.toString(),
+      "hardwareClockDiscontinuityCount" to clock.hardwareClockDiscontinuityCount
+    )
+    if (clock.hasTimeUncertaintyNanos()) map["timeUncertaintyNanos"] = clock.timeUncertaintyNanos
+    if (clock.hasFullBiasNanos()) {
+      map["fullBiasNanos"] = clock.fullBiasNanos.toDouble()
+      map["fullBiasNanosExact"] = clock.fullBiasNanos.toString()
+    }
+    if (clock.hasBiasNanos()) map["biasNanos"] = clock.biasNanos
+    if (clock.hasBiasUncertaintyNanos()) map["biasUncertaintyNanos"] = clock.biasUncertaintyNanos
+    if (clock.hasDriftNanosPerSecond()) map["driftNanosPerSecond"] = clock.driftNanosPerSecond
+    if (clock.hasDriftUncertaintyNanosPerSecond()) {
+      map["driftUncertaintyNanosPerSecond"] = clock.driftUncertaintyNanosPerSecond
+    }
+    if (clock.hasLeapSecond()) map["leapSecond"] = clock.leapSecond
+    if (Build.VERSION.SDK_INT >= 29) {
+      if (clock.hasElapsedRealtimeNanos()) map["elapsedRealtimeNanos"] = clock.elapsedRealtimeNanos.toDouble()
+      if (clock.hasElapsedRealtimeUncertaintyNanos()) {
+        map["elapsedRealtimeUncertaintyNanos"] = clock.elapsedRealtimeUncertaintyNanos
+      }
+    }
+    if (Build.VERSION.SDK_INT >= 30) {
+      if (clock.hasReferenceConstellationTypeForIsb()) {
+        map["referenceConstellationForIsb"] = constellation(clock.referenceConstellationTypeForIsb)
+      }
+      if (clock.hasReferenceCarrierFrequencyHzForIsb()) {
+        map["referenceCarrierFrequencyHzForIsb"] = clock.referenceCarrierFrequencyHzForIsb
+      }
+      if (clock.hasReferenceCodeTypeForIsb()) map["referenceCodeTypeForIsb"] = clock.referenceCodeTypeForIsb
+    }
+    return map
+  }
+
+  private fun addSignalDetails(item: MutableMap<String, Any?>, measurement: GnssMeasurement) {
+    if (measurement.hasSnrInDb()) item["snrInDb"] = measurement.snrInDb
+    // Android 13 moved the gain level to the event (`automaticGainControls`).
+    if (Build.VERSION.SDK_INT in 26..32) {
+      @Suppress("DEPRECATION")
+      if (measurement.hasAutomaticGainControlLevelDb()) {
+        item["automaticGainControlLevelDb"] = measurement.automaticGainControlLevelDb
+      }
+    }
+    if (Build.VERSION.SDK_INT >= 29 && measurement.hasCodeType()) item["codeType"] = measurement.codeType
+    if (Build.VERSION.SDK_INT >= 30) {
+      if (measurement.hasFullInterSignalBiasNanos()) {
+        item["fullInterSignalBiasNanos"] = measurement.fullInterSignalBiasNanos
+      }
+      if (measurement.hasFullInterSignalBiasUncertaintyNanos()) {
+        item["fullInterSignalBiasUncertaintyNanos"] = measurement.fullInterSignalBiasUncertaintyNanos
+      }
+      if (measurement.hasSatelliteInterSignalBiasNanos()) {
+        item["satelliteInterSignalBiasNanos"] = measurement.satelliteInterSignalBiasNanos
+      }
+      if (measurement.hasSatelliteInterSignalBiasUncertaintyNanos()) {
+        item["satelliteInterSignalBiasUncertaintyNanos"] = measurement.satelliteInterSignalBiasUncertaintyNanos
+      }
+    }
   }
 
   fun info(context: Context): GnssInfo {
@@ -76,7 +237,9 @@ object LocationGnss {
         hasLowPowerMode = capability { caps.hasLowPowerMode() },
         hasSatellitePvt = Build.VERSION.SDK_INT >= 33 && capability { caps.hasSatellitePvt() },
         hasAccumulatedDeltaRange = Build.VERSION.SDK_INT >= 34 &&
-          capability { caps.hasAccumulatedDeltaRange() == android.location.GnssCapabilities.CAPABILITY_SUPPORTED }
+          capability { caps.hasAccumulatedDeltaRange() == GnssCapabilities.CAPABILITY_SUPPORTED },
+        capabilities = capabilities(caps),
+        signalTypes = signalTypes(caps)
       )
     }
     val gps = hasGps(context)
@@ -91,7 +254,9 @@ object LocationGnss {
       hasMeasurementCorrections = false,
       hasLowPowerMode = false,
       hasSatellitePvt = false,
-      hasAccumulatedDeltaRange = false
+      hasAccumulatedDeltaRange = false,
+      capabilities = emptyArray(),
+      signalTypes = emptyArray()
     )
   }
 
@@ -148,6 +313,7 @@ object LocationGnss {
             if (Build.VERSION.SDK_INT >= 30 && status.hasBasebandCn0DbHz(index)) {
               satellite["basebandCn0DbHz"] = status.getBasebandCn0DbHz(index).toDouble()
             }
+            SatelliteDetails.addTo(satellite, status, index)
             satellite
           }
           LocationEvents.emit(
@@ -186,14 +352,6 @@ object LocationGnss {
     if (options.measurements) {
       val callback = object : GnssMeasurementsEvent.Callback() {
         override fun onGnssMeasurementsReceived(event: GnssMeasurementsEvent) {
-          val clock = event.clock
-          val clockMap = mutableMapOf<String, Any?>(
-            "timeNanos" to clock.timeNanos.toDouble(),
-            "biasNanos" to (if (clock.hasBiasNanos()) clock.biasNanos else null),
-            "fullBiasNanos" to (if (clock.hasFullBiasNanos()) clock.fullBiasNanos.toDouble() else null),
-            "driftNanosPerSecond" to (if (clock.hasDriftNanosPerSecond()) clock.driftNanosPerSecond else null),
-            "hardwareClockDiscontinuityCount" to clock.hardwareClockDiscontinuityCount
-          )
           val measurements = event.measurements.map { measurement ->
             val item = mutableMapOf<String, Any?>(
               "svid" to measurement.svid,
@@ -214,12 +372,30 @@ object LocationGnss {
             if (Build.VERSION.SDK_INT >= 30 && measurement.hasBasebandCn0DbHz()) {
               item["basebandCn0DbHz"] = measurement.basebandCn0DbHz
             }
+            addSignalDetails(item, measurement)
             item
           }
-          LocationEvents.emit("gnssMeasurements", mapOf("clock" to clockMap, "measurements" to measurements))
+          val body = mutableMapOf<String, Any?>("clock" to clockMap(event), "measurements" to measurements)
+          if (Build.VERSION.SDK_INT >= 33) {
+            body["automaticGainControls"] = event.gnssAutomaticGainControls.map {
+              mapOf(
+                "levelDb" to it.levelDb,
+                "constellation" to constellation(it.constellationType),
+                "carrierFrequencyHz" to it.carrierFrequencyHz.toDouble()
+              )
+            }
+          }
+          if (Build.VERSION.SDK_INT >= 34 && event.hasIsFullTracking()) body["isFullTracking"] = event.isFullTracking
+          LocationEvents.emit("gnssMeasurements", body)
         }
       }
-      if (Build.VERSION.SDK_INT >= 30) {
+      if (Build.VERSION.SDK_INT >= 31) {
+        val request = GnssMeasurementRequest.Builder().setFullTracking(options.fullTracking)
+        if (Build.VERSION.SDK_INT >= 33 && options.measurementIntervalMs > 0) {
+          request.setIntervalMillis(options.measurementIntervalMs.toInt())
+        }
+        manager.registerGnssMeasurementsCallback(request.build(), LocationEngine.executor, callback)
+      } else if (Build.VERSION.SDK_INT >= 30) {
         manager.registerGnssMeasurementsCallback(LocationEngine.executor, callback)
       } else {
         @Suppress("DEPRECATION")
@@ -271,7 +447,9 @@ object LocationGnss {
                   "zUncertainty" to offset.zOffsetUncertaintyMm
                 ),
                 "hasPhaseCenterVariationCorrections" to (antenna.phaseCenterVariationCorrections != null),
-                "hasSignalGainCorrections" to (antenna.signalGainCorrections != null)
+                "hasSignalGainCorrections" to (antenna.signalGainCorrections != null),
+                "phaseCenterVariationCorrections" to corrections(antenna.phaseCenterVariationCorrections),
+                "signalGainCorrections" to corrections(antenna.signalGainCorrections)
               )
             },
             "timestamp" to System.currentTimeMillis().toDouble()

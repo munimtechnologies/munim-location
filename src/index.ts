@@ -1,5 +1,6 @@
 import { NitroModules } from 'react-native-nitro-modules'
 import { AppRegistry, Platform } from 'react-native'
+import { LocationError, toLocationError, type LocationErrorCode } from './errors'
 import type {
   MunimLocation as MunimLocationSpec,
   AccuracyAuthorization,
@@ -16,8 +17,10 @@ import type {
   GeocodingProvider,
   GeofenceRegion,
   GeofenceState,
+  GnssCapability,
   GnssInfo,
   GnssOptions,
+  GnssSignalType,
   Heading,
   HeadingOptions,
   HeadingOrientation,
@@ -28,13 +31,18 @@ import type {
   LocationCapabilities,
   LocationGranularity,
   LocationPriority,
+  LocationProviderChoice,
   LocationSettingsResult,
   MockLocation,
   MotionActivity,
   MotionActivityType,
   MotionConfidence,
   MotionPermission,
+  MslAltitude,
   PermissionStatus,
+  ProviderAccuracy,
+  ProviderDetails,
+  ProviderPowerUsage,
   ProviderStatus,
   ServiceSessionAuthorization,
   WatchOptions,
@@ -55,8 +63,10 @@ export type {
   GeocodingProvider,
   GeofenceRegion,
   GeofenceState,
+  GnssCapability,
   GnssInfo,
   GnssOptions,
+  GnssSignalType,
   Heading,
   HeadingOptions,
   HeadingOrientation,
@@ -67,13 +77,18 @@ export type {
   LocationCapabilities,
   LocationGranularity,
   LocationPriority,
+  LocationProviderChoice,
   LocationSettingsResult,
   MockLocation,
   MotionActivity,
   MotionActivityType,
   MotionConfidence,
   MotionPermission,
+  MslAltitude,
   PermissionStatus,
+  ProviderAccuracy,
+  ProviderDetails,
+  ProviderPowerUsage,
   ProviderStatus,
   ServiceSessionAuthorization,
   WatchOptions,
@@ -87,56 +102,7 @@ export const HEADLESS_TASK_NAME = 'MunimLocationHeadlessTask'
 
 // ========== Errors ==========
 
-export type LocationErrorCode =
-  | 'E_LOCATION_PERMISSION_DENIED'
-  | 'E_LOCATION_SERVICES_DISABLED'
-  | 'E_LOCATION_TIMEOUT'
-  | 'E_LOCATION_UNAVAILABLE'
-  | 'E_LOCATION_SETTINGS'
-  | 'E_BACKGROUND_MODE_MISSING'
-  | 'E_FOREGROUND_SERVICE'
-  | 'E_GEOFENCE_LIMIT'
-  | 'E_GEOFENCE'
-  | 'E_GEOCODE'
-  | 'E_GEOCODE_NO_RESULT'
-  | 'E_TEMPORARY_FULL_ACCURACY'
-  | 'E_INVALID_UUID'
-  | 'E_MOCK_LOCATION'
-  | 'E_NO_ACTIVITY'
-  | 'E_MOTION_PERMISSION_DENIED'
-  | 'E_MOTION_PERMISSION_PENDING'
-  | 'E_LOCATION_PUSH'
-  | 'E_UNSUPPORTED'
-  | 'E_LOCATION_ERROR'
-
-/** Error thrown by every Promise in this package; `code` is stable. */
-export class LocationError extends Error {
-  readonly code: LocationErrorCode
-
-  constructor(code: LocationErrorCode, message: string) {
-    super(message)
-    this.name = 'LocationError'
-    this.code = code
-  }
-}
-
-const ERROR_PATTERN = /(E_[A-Z_]+): ([\s\S]*)$/
-
-export function toLocationError(error: unknown): LocationError {
-  if (error instanceof LocationError) return error
-  const raw =
-    error instanceof Error ? error.message : String(error ?? 'Unknown error')
-  // Kotlin exceptions arrive with their Java stack trace appended.
-  const message = raw.split(/\n\s+at /)[0] ?? raw
-  const match = ERROR_PATTERN.exec(message)
-  if (match) {
-    return new LocationError(
-      match[1] as LocationErrorCode,
-      (match[2] ?? '').trim()
-    )
-  }
-  return new LocationError('E_LOCATION_ERROR', message)
-}
+export { LocationError, toLocationError, type LocationErrorCode }
 
 async function call<T>(promise: () => Promise<T>): Promise<T> {
   try {
@@ -155,6 +121,11 @@ export interface GeofenceTransitionEvent {
   kind: 'circle' | 'beacon'
   timestamp: number
   location?: Location
+  /**
+   * iOS 17+, `kind: 'beacon'`: the beacon that was seen, also when the region
+   * was added with any `major` / `minor`.
+   */
+  beacon?: { uuid: string; major?: number; minor?: number }
 }
 
 export interface BeaconReading {
@@ -195,6 +166,78 @@ export interface GnssSatellite {
   hasEphemeris: boolean
   carrierFrequencyHz?: number
   basebandCn0DbHz?: number
+  /** Android 17: RINEX tracking code of the signal. */
+  codeType?: string
+  /** Android 17: SystemClock.elapsedRealtimeNanos of this satellite's status. */
+  elapsedRealtimeNanos?: number
+  elapsedRealtimeUncertaintyNanos?: number
+}
+
+/** Android GnssClock. Fields the chipset does not report are left out. */
+export interface GnssClock {
+  timeNanos: number
+  /** `timeNanos` as text: a JavaScript number cannot hold every nanosecond. */
+  timeNanosExact: string
+  timeUncertaintyNanos?: number
+  fullBiasNanos?: number
+  /** `fullBiasNanos` as text (`BigInt()` it for pseudoranges). */
+  fullBiasNanosExact?: string
+  biasNanos?: number
+  biasUncertaintyNanos?: number
+  driftNanosPerSecond?: number
+  driftUncertaintyNanosPerSecond?: number
+  hardwareClockDiscontinuityCount: number
+  leapSecond?: number
+  /** Android 10+. */
+  elapsedRealtimeNanos?: number
+  elapsedRealtimeUncertaintyNanos?: number
+  /** Android 11+: reference signal of the inter-signal biases. */
+  referenceConstellationForIsb?: string
+  referenceCarrierFrequencyHzForIsb?: number
+  referenceCodeTypeForIsb?: string
+  [key: string]: number | string | boolean | undefined
+}
+
+/** Android GnssMeasurement. Fields the chipset does not report are left out. */
+export interface GnssMeasurement {
+  svid: number
+  constellation: GnssSatellite['constellation']
+  cn0DbHz: number
+  timeOffsetNanos: number
+  /** GnssMeasurement.STATE_* bits. */
+  state: number
+  receivedSvTimeNanos: number
+  receivedSvTimeUncertaintyNanos: number
+  pseudorangeRateMetersPerSecond: number
+  pseudorangeRateUncertaintyMetersPerSecond: number
+  /** GnssMeasurement.ADR_STATE_* bits. */
+  accumulatedDeltaRangeState: number
+  accumulatedDeltaRangeMeters: number
+  accumulatedDeltaRangeUncertaintyMeters: number
+  multipathIndicator: number
+  carrierFrequencyHz?: number
+  basebandCn0DbHz?: number
+  snrInDb?: number
+  /** Android 8 to 12; later in `automaticGainControls`. */
+  automaticGainControlLevelDb?: number
+  /** Android 10+: RINEX tracking code. */
+  codeType?: string
+  /** Android 11+. */
+  fullInterSignalBiasNanos?: number
+  fullInterSignalBiasUncertaintyNanos?: number
+  satelliteInterSignalBiasNanos?: number
+  satelliteInterSignalBiasUncertaintyNanos?: number
+  [key: string]: number | string | boolean | undefined
+}
+
+/** Antenna corrections on a grid over the sky (rows: theta, columns: phi). */
+export interface GnssSphericalCorrections {
+  /** Degrees between rows / columns. */
+  deltaTheta: number
+  deltaPhi: number
+  /** Millimetres (phase centre variation) or dBi (signal gain). */
+  corrections: number[][]
+  uncertainties: number[][]
 }
 
 export interface LocationErrorEvent {
@@ -245,6 +288,21 @@ export type LocationEventMap = {
     identifier: string
     state: GeofenceState
     kind: 'circle' | 'beacon'
+    /** iOS 17+: when Core Location determined it (epoch ms). */
+    timestamp?: number
+    /** iOS 17+, `kind: 'beacon'`: the beacon that was seen. */
+    beacon?: { uuid: string; major?: number; minor?: number }
+    // iOS 18 CLMonitor diagnostics: why a region is not (fully) monitored.
+    authorizationDenied?: boolean
+    authorizationDeniedGlobally?: boolean
+    authorizationRestricted?: boolean
+    authorizationRequestInProgress?: boolean
+    insufficientlyInUse?: boolean
+    accuracyLimited?: boolean
+    conditionLimitExceeded?: boolean
+    conditionUnsupported?: boolean
+    persistenceUnavailable?: boolean
+    serviceSessionRequired?: boolean
   }
   geofenceError: LocationErrorEvent
   geofenceExpired: { identifier: string }
@@ -276,8 +334,16 @@ export type LocationEventMap = {
   gnssFirstFix: { ttffMs: number }
   nmea: { message: string; timestamp: number }
   gnssMeasurements: {
-    clock: Record<string, number | boolean>
-    measurements: Array<Record<string, number | string | boolean>>
+    clock: GnssClock
+    measurements: GnssMeasurement[]
+    /** Android 13+: receiver gain per band. */
+    automaticGainControls?: Array<{
+      levelDb: number
+      constellation: GnssSatellite['constellation']
+      carrierFrequencyHz: number
+    }>
+    /** Android 14+: the chipset ran without duty cycling. */
+    isFullTracking?: boolean
   }
   gnssNavigationMessage: {
     svid: number
@@ -310,6 +376,8 @@ export interface GnssAntennaInfo {
   }
   hasPhaseCenterVariationCorrections: boolean
   hasSignalGainCorrections: boolean
+  phaseCenterVariationCorrections?: GnssSphericalCorrections
+  signalGainCorrections?: GnssSphericalCorrections
 }
 
 export type LocationEventName = keyof LocationEventMap
@@ -640,6 +708,14 @@ export function getProviderStatus(): Promise<ProviderStatus> {
   return call(() => MunimLocation.getProviderStatus())
 }
 
+/**
+ * Android: every LocationManager provider with its accuracy, power use, and
+ * what it can report. An empty array on iOS.
+ */
+export function getProviderDetails(): Promise<ProviderDetails[]> {
+  return call(() => MunimLocation.getProviderDetails())
+}
+
 export interface LocationSettingsOptions {
   priority?: LocationPriority
   needBle?: boolean
@@ -757,6 +833,7 @@ const DEFAULT_CURRENT: CurrentPositionOptions = {
   maximumAgeMs: 0,
   granularity: 'permissionLevel',
   durationMs: 0,
+  provider: 'auto',
 }
 
 /** One-shot position. Rejects with `E_LOCATION_TIMEOUT` when nothing arrives. */
@@ -798,6 +875,8 @@ const DEFAULT_WATCH: WatchOptions = {
   showsBackgroundLocationIndicator: true,
   batchSize: 0,
   batchIntervalMs: 0,
+  batchDistance: 0,
+  provider: 'auto',
   pauseWhenStationary: false,
 }
 
@@ -849,7 +928,8 @@ export function subscribeToPosition(
 /**
  * Battery-friendly continuous updates: the native side buffers fixes and
  * wakes JavaScript once per batch, when `batchSize` fixes are buffered or
- * `batchIntervalMs` passed since the first one (defaults: 10 fixes / 30 s).
+ * `batchIntervalMs` passed since the first one (defaults: 10 fixes / 30 s),
+ * or once they cover `batchDistance` metres of travel.
  * `onLocations` gets every fix of the batch, oldest first. On Android, set
  * `maxUpdateDelayMs` as well to let the GNSS chip batch while the CPU sleeps.
  */
@@ -975,6 +1055,7 @@ export function addGeofence(region: GeofenceInput): Promise<void> {
       loiteringDelayMs: 30000,
       expirationMs: 0,
       notifyOnStartIfInside: false,
+      notificationResponsivenessMs: 0,
       ...region,
     })
   )
@@ -1119,6 +1200,50 @@ export function stopAltitudeUpdates(): void {
   MunimLocation.stopAltitudeUpdates()
 }
 
+/**
+ * Altitude above mean sea level for a location. Returns the location's own
+ * `mslAltitude` when it has one (always on iOS); otherwise Android 14+
+ * converts the ellipsoidal altitude with the system's geoid model. Rejects
+ * with `E_UNSUPPORTED` on older Android versions and with
+ * `E_LOCATION_UNAVAILABLE` when the location has no altitude.
+ */
+export async function getMslAltitude(
+  location: Pick<Location, 'latitude' | 'longitude'> &
+    Partial<
+      Pick<
+        Location,
+        | 'altitude'
+        | 'ellipsoidalAltitude'
+        | 'verticalAccuracy'
+        | 'mslAltitude'
+        | 'mslAltitudeAccuracy'
+      >
+    >
+): Promise<MslAltitude> {
+  if (location.mslAltitude !== undefined) {
+    return {
+      altitude: location.mslAltitude,
+      accuracy: location.mslAltitudeAccuracy,
+    }
+  }
+  // Android's plain `altitude` is the ellipsoidal one.
+  const ellipsoidal = location.ellipsoidalAltitude ?? location.altitude
+  if (ellipsoidal === undefined) {
+    throw new LocationError(
+      'E_LOCATION_UNAVAILABLE',
+      'The location has no altitude'
+    )
+  }
+  return call(() =>
+    MunimLocation.getMslAltitude(
+      location.latitude,
+      location.longitude,
+      ellipsoidal,
+      location.verticalAccuracy ?? -1
+    )
+  )
+}
+
 // ========== GNSS (Android) ==========
 
 export function getGnssInfo(): Promise<GnssInfo> {
@@ -1137,6 +1262,8 @@ export function startGnssUpdates(options: Partial<GnssOptions> = {}): Promise<vo
       measurements: options.measurements ?? false,
       navigationMessages: options.navigationMessages ?? false,
       antennaInfo: options.antennaInfo ?? false,
+      fullTracking: options.fullTracking ?? false,
+      measurementIntervalMs: options.measurementIntervalMs ?? 0,
     })
   )
 }
@@ -1181,6 +1308,38 @@ export function getLastMotionActivity(): Promise<MotionActivity | undefined> {
   return call(() => MunimLocation.getLastMotionActivity())
 }
 
+/**
+ * What the device is doing now, like expo-location's
+ * `getMotionActivityAsync()`: one reading with its confidence. Works without
+ * running updates. Rejects with `E_LOCATION_TIMEOUT` when none arrives.
+ */
+export function getCurrentMotionActivity(
+  options: { timeoutMs?: number } = {}
+): Promise<MotionActivity> {
+  return call(() =>
+    MunimLocation.getCurrentMotionActivity(options.timeoutMs ?? 15000)
+  )
+}
+
+/**
+ * iOS: activities between two times, oldest first. Core Motion records them
+ * for seven days, also while the app is not running. Android rejects with
+ * `E_UNSUPPORTED` (it keeps no history).
+ */
+export function getMotionActivityHistory(range: {
+  /** Epoch ms or a `Date`. */
+  from: number | Date
+  /** Default: now. */
+  to?: number | Date
+}): Promise<MotionActivity[]> {
+  return call(() =>
+    MunimLocation.getMotionActivityHistory(
+      Number(range.from),
+      Number(range.to ?? Date.now())
+    )
+  )
+}
+
 let motionSubscribers = 0
 
 /**
@@ -1213,11 +1372,24 @@ export function subscribeToMotionActivity(
 
 // ========== Geocoding ==========
 
-function geocodeOptions(options: Partial<GeocodeOptions>): GeocodeOptions {
+/** Options of `geocode()` and `reverseGeocode()`. */
+export interface GeocodeRequestOptions
+  extends Partial<Pick<GeocodeOptions, 'locale' | 'maxResults' | 'provider'>> {
+  /**
+   * `geocode()` only: the area to search in, centre and radius in metres.
+   * iOS prefers results there; Android returns only those.
+   */
+  region?: { latitude: number; longitude: number; radius: number }
+}
+
+function geocodeOptions(options: GeocodeRequestOptions): GeocodeOptions {
   return {
     locale: options.locale ?? '',
     maxResults: options.maxResults ?? 5,
     provider: options.provider ?? 'auto',
+    regionLatitude: options.region?.latitude ?? 0,
+    regionLongitude: options.region?.longitude ?? 0,
+    regionRadius: options.region?.radius ?? 0,
   }
 }
 
@@ -1228,14 +1400,14 @@ export function isGeocoderAvailable(): boolean {
 /** Forward geocoding: address text to structured results with coordinates. */
 export function geocode(
   address: string,
-  options: Partial<GeocodeOptions> = {}
+  options: GeocodeRequestOptions = {}
 ): Promise<Address[]> {
   return call(() => MunimLocation.geocode(address, geocodeOptions(options)))
 }
 
 export function reverseGeocode(
   coordinate: { latitude: number; longitude: number },
-  options: Partial<GeocodeOptions> = {}
+  options: GeocodeRequestOptions = {}
 ): Promise<Address[]> {
   return call(() =>
     MunimLocation.reverseGeocode(
@@ -1447,6 +1619,7 @@ export default {
   openLocationSettings,
   isLocationServicesEnabled,
   getProviderStatus,
+  getProviderDetails,
   checkLocationSettings,
   requestLocationSettingsResolution,
   startServiceSession,
@@ -1484,6 +1657,7 @@ export default {
   dismissHeadingCalibrationDisplay,
   startAltitudeUpdates,
   stopAltitudeUpdates,
+  getMslAltitude,
   getGnssInfo,
   startGnssUpdates,
   stopGnssUpdates,
@@ -1492,6 +1666,8 @@ export default {
   startMotionActivityUpdates,
   stopMotionActivityUpdates,
   getLastMotionActivity,
+  getCurrentMotionActivity,
+  getMotionActivityHistory,
   subscribeToMotionActivity,
   isGeocoderAvailable,
   geocode,

@@ -70,6 +70,7 @@ namespace margelo::nitro::munimlocation {
     std::shared_ptr<Promise<bool>> openLocationSettings() override;
     std::shared_ptr<Promise<bool>> isLocationServicesEnabled() override;
     std::shared_ptr<Promise<ProviderStatus>> getProviderStatus() override;
+    std::shared_ptr<Promise<std::vector<ProviderDetails>>> getProviderDetails() override;
     std::shared_ptr<Promise<LocationSettingsResult>> checkLocationSettings(LocationPriority priority, bool needBle) override;
     std::shared_ptr<Promise<bool>> requestLocationSettingsResolution(LocationPriority priority, bool needBle) override;
     std::string startServiceSession(ServiceSessionAuthorization authorization, const std::string& fullAccuracyPurposeKey) override;
@@ -104,11 +105,14 @@ namespace margelo::nitro::munimlocation {
     void dismissHeadingCalibrationDisplay() override;
     void startAltitudeUpdates(bool absolute) override;
     void stopAltitudeUpdates() override;
+    std::shared_ptr<Promise<MslAltitude>> getMslAltitude(double latitude, double longitude, double ellipsoidalAltitude, double verticalAccuracy) override;
     std::shared_ptr<Promise<MotionPermission>> getMotionPermission() override;
     std::shared_ptr<Promise<MotionPermission>> requestMotionPermission() override;
     std::shared_ptr<Promise<void>> startMotionActivityUpdates() override;
     void stopMotionActivityUpdates() override;
     std::shared_ptr<Promise<std::optional<MotionActivity>>> getLastMotionActivity() override;
+    std::shared_ptr<Promise<MotionActivity>> getCurrentMotionActivity(double timeoutMs) override;
+    std::shared_ptr<Promise<std::vector<MotionActivity>>> getMotionActivityHistory(double fromMs, double toMs) override;
     std::shared_ptr<Promise<GnssInfo>> getGnssInfo() override;
     std::shared_ptr<Promise<void>> startGnssUpdates(const GnssOptions& options) override;
     void stopGnssUpdates() override;

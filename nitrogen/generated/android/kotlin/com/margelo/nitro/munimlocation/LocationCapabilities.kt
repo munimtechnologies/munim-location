@@ -104,7 +104,22 @@ data class LocationCapabilities(
   val motionActivityAvailable: Boolean,
   @DoNotStrip
   @Keep
-  val gnssAntennaInfoAvailable: Boolean
+  val gnssAntennaInfoAvailable: Boolean,
+  @DoNotStrip
+  @Keep
+  val motionActivityHistoryAvailable: Boolean,
+  @DoNotStrip
+  @Keep
+  val mslAltitudeConversionAvailable: Boolean,
+  @DoNotStrip
+  @Keep
+  val systemLocationButtonAvailable: Boolean,
+  @DoNotStrip
+  @Keep
+  val widgetUpdatesAuthorized: Boolean,
+  @DoNotStrip
+  @Keep
+  val maxGeofenceRadius: Double
 ) {
   /* primary constructor */
 
@@ -140,6 +155,11 @@ data class LocationCapabilities(
       && Objects.deepEquals(this.locationPushAvailable, other.locationPushAvailable)
       && Objects.deepEquals(this.motionActivityAvailable, other.motionActivityAvailable)
       && Objects.deepEquals(this.gnssAntennaInfoAvailable, other.gnssAntennaInfoAvailable)
+      && Objects.deepEquals(this.motionActivityHistoryAvailable, other.motionActivityHistoryAvailable)
+      && Objects.deepEquals(this.mslAltitudeConversionAvailable, other.mslAltitudeConversionAvailable)
+      && Objects.deepEquals(this.systemLocationButtonAvailable, other.systemLocationButtonAvailable)
+      && Objects.deepEquals(this.widgetUpdatesAuthorized, other.widgetUpdatesAuthorized)
+      && Objects.deepEquals(this.maxGeofenceRadius, other.maxGeofenceRadius)
   }
 
   override fun hashCode(): Int {
@@ -172,7 +192,12 @@ data class LocationCapabilities(
       backgroundLocationModeEnabled,
       locationPushAvailable,
       motionActivityAvailable,
-      gnssAntennaInfoAvailable
+      gnssAntennaInfoAvailable,
+      motionActivityHistoryAvailable,
+      mslAltitudeConversionAvailable,
+      systemLocationButtonAvailable,
+      widgetUpdatesAuthorized,
+      maxGeofenceRadius
     ).contentDeepHashCode()
   }
 
@@ -184,8 +209,8 @@ data class LocationCapabilities(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(platform: String, osVersion: String, locationServicesEnabled: Boolean, headingAvailable: Boolean, significantChangeAvailable: Boolean, visitsAvailable: Boolean, regionMonitoringAvailable: Boolean, maxMonitoredRegions: Double, geofencingEngine: String, beaconRangingAvailable: Boolean, beaconMonitoringAvailable: Boolean, liveUpdatesAvailable: Boolean, serviceSessionAvailable: Boolean, backgroundActivitySessionAvailable: Boolean, temporaryFullAccuracyAvailable: Boolean, altimeterAvailable: Boolean, absoluteAltitudeAvailable: Boolean, gnssStatusAvailable: Boolean, nmeaAvailable: Boolean, gnssMeasurementsAvailable: Boolean, gnssNavigationMessagesAvailable: Boolean, fusedLocationAvailable: Boolean, fusedOrientationAvailable: Boolean, geocoderAvailable: Boolean, mockLocationAvailable: Boolean, backgroundLocationModeEnabled: Boolean, locationPushAvailable: Boolean, motionActivityAvailable: Boolean, gnssAntennaInfoAvailable: Boolean): LocationCapabilities {
-      return LocationCapabilities(platform, osVersion, locationServicesEnabled, headingAvailable, significantChangeAvailable, visitsAvailable, regionMonitoringAvailable, maxMonitoredRegions, geofencingEngine, beaconRangingAvailable, beaconMonitoringAvailable, liveUpdatesAvailable, serviceSessionAvailable, backgroundActivitySessionAvailable, temporaryFullAccuracyAvailable, altimeterAvailable, absoluteAltitudeAvailable, gnssStatusAvailable, nmeaAvailable, gnssMeasurementsAvailable, gnssNavigationMessagesAvailable, fusedLocationAvailable, fusedOrientationAvailable, geocoderAvailable, mockLocationAvailable, backgroundLocationModeEnabled, locationPushAvailable, motionActivityAvailable, gnssAntennaInfoAvailable)
+    private fun fromCpp(platform: String, osVersion: String, locationServicesEnabled: Boolean, headingAvailable: Boolean, significantChangeAvailable: Boolean, visitsAvailable: Boolean, regionMonitoringAvailable: Boolean, maxMonitoredRegions: Double, geofencingEngine: String, beaconRangingAvailable: Boolean, beaconMonitoringAvailable: Boolean, liveUpdatesAvailable: Boolean, serviceSessionAvailable: Boolean, backgroundActivitySessionAvailable: Boolean, temporaryFullAccuracyAvailable: Boolean, altimeterAvailable: Boolean, absoluteAltitudeAvailable: Boolean, gnssStatusAvailable: Boolean, nmeaAvailable: Boolean, gnssMeasurementsAvailable: Boolean, gnssNavigationMessagesAvailable: Boolean, fusedLocationAvailable: Boolean, fusedOrientationAvailable: Boolean, geocoderAvailable: Boolean, mockLocationAvailable: Boolean, backgroundLocationModeEnabled: Boolean, locationPushAvailable: Boolean, motionActivityAvailable: Boolean, gnssAntennaInfoAvailable: Boolean, motionActivityHistoryAvailable: Boolean, mslAltitudeConversionAvailable: Boolean, systemLocationButtonAvailable: Boolean, widgetUpdatesAuthorized: Boolean, maxGeofenceRadius: Double): LocationCapabilities {
+      return LocationCapabilities(platform, osVersion, locationServicesEnabled, headingAvailable, significantChangeAvailable, visitsAvailable, regionMonitoringAvailable, maxMonitoredRegions, geofencingEngine, beaconRangingAvailable, beaconMonitoringAvailable, liveUpdatesAvailable, serviceSessionAvailable, backgroundActivitySessionAvailable, temporaryFullAccuracyAvailable, altimeterAvailable, absoluteAltitudeAvailable, gnssStatusAvailable, nmeaAvailable, gnssMeasurementsAvailable, gnssNavigationMessagesAvailable, fusedLocationAvailable, fusedOrientationAvailable, geocoderAvailable, mockLocationAvailable, backgroundLocationModeEnabled, locationPushAvailable, motionActivityAvailable, gnssAntennaInfoAvailable, motionActivityHistoryAvailable, mslAltitudeConversionAvailable, systemLocationButtonAvailable, widgetUpdatesAuthorized, maxGeofenceRadius)
     }
   }
 }

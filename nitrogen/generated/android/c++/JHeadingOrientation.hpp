@@ -60,6 +60,9 @@ namespace margelo::nitro::munimlocation {
         case HeadingOrientation::FACEDOWN:
           static const auto fieldFACEDOWN = clazz->getStaticField<JHeadingOrientation>("FACEDOWN");
           return clazz->getStaticFieldValue(fieldFACEDOWN);
+        case HeadingOrientation::INTERFACE:
+          static const auto fieldINTERFACE = clazz->getStaticField<JHeadingOrientation>("INTERFACE");
+          return clazz->getStaticFieldValue(fieldINTERFACE);
         default:
           std::string stringValue = std::to_string(static_cast<int>(value));
           throw std::invalid_argument("Invalid enum value (" + stringValue + "!");

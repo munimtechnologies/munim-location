@@ -36,11 +36,14 @@ namespace margelo::nitro::munimlocation { enum class LocationPriority; }
 namespace margelo::nitro::munimlocation { enum class LocationGranularity; }
 // Forward declaration of `ActivityType` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class ActivityType; }
+// Forward declaration of `LocationProviderChoice` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class LocationProviderChoice; }
 
 #include "LocationAccuracy.hpp"
 #include "LocationPriority.hpp"
 #include "LocationGranularity.hpp"
 #include "ActivityType.hpp"
+#include "LocationProviderChoice.hpp"
 
 namespace margelo::nitro::munimlocation {
 
@@ -66,11 +69,13 @@ namespace margelo::nitro::munimlocation {
     bool showsBackgroundLocationIndicator     SWIFT_PRIVATE;
     double batchSize     SWIFT_PRIVATE;
     double batchIntervalMs     SWIFT_PRIVATE;
+    double batchDistance     SWIFT_PRIVATE;
+    LocationProviderChoice provider     SWIFT_PRIVATE;
     bool pauseWhenStationary     SWIFT_PRIVATE;
 
   public:
     WatchOptions() = default;
-    explicit WatchOptions(LocationAccuracy accuracy, LocationPriority priority, double distanceFilter, double intervalMs, double fastestIntervalMs, double maxUpdateDelayMs, double minUpdateAgeMs, double maxUpdates, bool waitForAccurateLocation, LocationGranularity granularity, ActivityType activityType, bool pausesLocationUpdatesAutomatically, bool useLiveUpdates, bool allowsBackgroundLocationUpdates, bool showsBackgroundLocationIndicator, double batchSize, double batchIntervalMs, bool pauseWhenStationary): accuracy(accuracy), priority(priority), distanceFilter(distanceFilter), intervalMs(intervalMs), fastestIntervalMs(fastestIntervalMs), maxUpdateDelayMs(maxUpdateDelayMs), minUpdateAgeMs(minUpdateAgeMs), maxUpdates(maxUpdates), waitForAccurateLocation(waitForAccurateLocation), granularity(granularity), activityType(activityType), pausesLocationUpdatesAutomatically(pausesLocationUpdatesAutomatically), useLiveUpdates(useLiveUpdates), allowsBackgroundLocationUpdates(allowsBackgroundLocationUpdates), showsBackgroundLocationIndicator(showsBackgroundLocationIndicator), batchSize(batchSize), batchIntervalMs(batchIntervalMs), pauseWhenStationary(pauseWhenStationary) {}
+    explicit WatchOptions(LocationAccuracy accuracy, LocationPriority priority, double distanceFilter, double intervalMs, double fastestIntervalMs, double maxUpdateDelayMs, double minUpdateAgeMs, double maxUpdates, bool waitForAccurateLocation, LocationGranularity granularity, ActivityType activityType, bool pausesLocationUpdatesAutomatically, bool useLiveUpdates, bool allowsBackgroundLocationUpdates, bool showsBackgroundLocationIndicator, double batchSize, double batchIntervalMs, double batchDistance, LocationProviderChoice provider, bool pauseWhenStationary): accuracy(accuracy), priority(priority), distanceFilter(distanceFilter), intervalMs(intervalMs), fastestIntervalMs(fastestIntervalMs), maxUpdateDelayMs(maxUpdateDelayMs), minUpdateAgeMs(minUpdateAgeMs), maxUpdates(maxUpdates), waitForAccurateLocation(waitForAccurateLocation), granularity(granularity), activityType(activityType), pausesLocationUpdatesAutomatically(pausesLocationUpdatesAutomatically), useLiveUpdates(useLiveUpdates), allowsBackgroundLocationUpdates(allowsBackgroundLocationUpdates), showsBackgroundLocationIndicator(showsBackgroundLocationIndicator), batchSize(batchSize), batchIntervalMs(batchIntervalMs), batchDistance(batchDistance), provider(provider), pauseWhenStationary(pauseWhenStationary) {}
 
   public:
     friend bool operator==(const WatchOptions& lhs, const WatchOptions& rhs) = default;
@@ -103,6 +108,8 @@ namespace margelo::nitro {
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "showsBackgroundLocationIndicator"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "batchSize"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "batchIntervalMs"))),
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "batchDistance"))),
+        JSIConverter<margelo::nitro::munimlocation::LocationProviderChoice>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "provider"))),
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "pauseWhenStationary")))
       );
     }
@@ -125,6 +132,8 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "showsBackgroundLocationIndicator"), JSIConverter<bool>::toJSI(runtime, arg.showsBackgroundLocationIndicator));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "batchSize"), JSIConverter<double>::toJSI(runtime, arg.batchSize));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "batchIntervalMs"), JSIConverter<double>::toJSI(runtime, arg.batchIntervalMs));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "batchDistance"), JSIConverter<double>::toJSI(runtime, arg.batchDistance));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "provider"), JSIConverter<margelo::nitro::munimlocation::LocationProviderChoice>::toJSI(runtime, arg.provider));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "pauseWhenStationary"), JSIConverter<bool>::toJSI(runtime, arg.pauseWhenStationary));
       return obj;
     }
@@ -153,6 +162,8 @@ namespace margelo::nitro {
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "showsBackgroundLocationIndicator")))) return false;
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "batchSize")))) return false;
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "batchIntervalMs")))) return false;
+      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "batchDistance")))) return false;
+      if (!JSIConverter<margelo::nitro::munimlocation::LocationProviderChoice>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "provider")))) return false;
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "pauseWhenStationary")))) return false;
       return true;
     }

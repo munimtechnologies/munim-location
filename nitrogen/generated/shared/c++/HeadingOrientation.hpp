@@ -35,6 +35,7 @@ namespace margelo::nitro::munimlocation {
     LANDSCAPERIGHT      SWIFT_NAME(landscaperight) = 3,
     FACEUP      SWIFT_NAME(faceup) = 4,
     FACEDOWN      SWIFT_NAME(facedown) = 5,
+    INTERFACE      SWIFT_NAME(interface) = 6,
   } CLOSED_ENUM;
 
 } // namespace margelo::nitro::munimlocation
@@ -53,6 +54,7 @@ namespace margelo::nitro {
         case hashString("landscapeRight"): return margelo::nitro::munimlocation::HeadingOrientation::LANDSCAPERIGHT;
         case hashString("faceUp"): return margelo::nitro::munimlocation::HeadingOrientation::FACEUP;
         case hashString("faceDown"): return margelo::nitro::munimlocation::HeadingOrientation::FACEDOWN;
+        case hashString("interface"): return margelo::nitro::munimlocation::HeadingOrientation::INTERFACE;
         default: [[unlikely]]
           throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum HeadingOrientation - invalid value!");
       }
@@ -65,6 +67,7 @@ namespace margelo::nitro {
         case margelo::nitro::munimlocation::HeadingOrientation::LANDSCAPERIGHT: return JSIConverter<std::string>::toJSI(runtime, "landscapeRight");
         case margelo::nitro::munimlocation::HeadingOrientation::FACEUP: return JSIConverter<std::string>::toJSI(runtime, "faceUp");
         case margelo::nitro::munimlocation::HeadingOrientation::FACEDOWN: return JSIConverter<std::string>::toJSI(runtime, "faceDown");
+        case margelo::nitro::munimlocation::HeadingOrientation::INTERFACE: return JSIConverter<std::string>::toJSI(runtime, "interface");
         default: [[unlikely]]
           throw std::invalid_argument("Cannot convert HeadingOrientation to JS - invalid value: "
                                     + std::to_string(static_cast<int>(arg)) + "!");
@@ -82,6 +85,7 @@ namespace margelo::nitro {
         case hashString("landscapeRight"):
         case hashString("faceUp"):
         case hashString("faceDown"):
+        case hashString("interface"):
           return true;
         default:
           return false;

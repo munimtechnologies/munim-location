@@ -16,9 +16,9 @@ import com.facebook.proguard.annotations.DoNotStrip
 @DoNotStrip
 @Keep
 enum class GeofenceState(@DoNotStrip @Keep val value: Int) {
-  INSIDE(0),
-  OUTSIDE(1),
-  UNKNOWN(2);
+  UNKNOWN(0),
+  INSIDE(1),
+  OUTSIDE(2);
 
   companion object
 }

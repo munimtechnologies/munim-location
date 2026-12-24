@@ -41,12 +41,18 @@ namespace margelo::nitro::munimlocation {
       jboolean navigationMessages = this->getFieldValue(fieldNavigationMessages);
       static const auto fieldAntennaInfo = clazz->getField<jboolean>("antennaInfo");
       jboolean antennaInfo = this->getFieldValue(fieldAntennaInfo);
+      static const auto fieldFullTracking = clazz->getField<jboolean>("fullTracking");
+      jboolean fullTracking = this->getFieldValue(fieldFullTracking);
+      static const auto fieldMeasurementIntervalMs = clazz->getField<double>("measurementIntervalMs");
+      double measurementIntervalMs = this->getFieldValue(fieldMeasurementIntervalMs);
       return GnssOptions(
         static_cast<bool>(status),
         static_cast<bool>(nmea),
         static_cast<bool>(measurements),
         static_cast<bool>(navigationMessages),
-        static_cast<bool>(antennaInfo)
+        static_cast<bool>(antennaInfo),
+        static_cast<bool>(fullTracking),
+        measurementIntervalMs
       );
     }
 
@@ -56,7 +62,7 @@ namespace margelo::nitro::munimlocation {
      */
     [[maybe_unused]]
     static jni::local_ref<JGnssOptions::javaobject> fromCpp(const GnssOptions& value) {
-      using JSignature = JGnssOptions(jboolean, jboolean, jboolean, jboolean, jboolean);
+      using JSignature = JGnssOptions(jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, double);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -65,7 +71,9 @@ namespace margelo::nitro::munimlocation {
         value.nmea,
         value.measurements,
         value.navigationMessages,
-        value.antennaInfo
+        value.antennaInfo,
+        value.fullTracking,
+        value.measurementIntervalMs
       );
     }
   };

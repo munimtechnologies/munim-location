@@ -12,6 +12,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace margelo::nitro::munimlocation {
 
@@ -44,6 +45,10 @@ namespace margelo::nitro::munimlocation {
       jni::local_ref<jni::JDouble> y = this->getFieldValue(fieldY);
       static const auto fieldZ = clazz->getField<jni::JDouble>("z");
       jni::local_ref<jni::JDouble> z = this->getFieldValue(fieldZ);
+      static const auto fieldConservativeHeadingAccuracy = clazz->getField<jni::JDouble>("conservativeHeadingAccuracy");
+      jni::local_ref<jni::JDouble> conservativeHeadingAccuracy = this->getFieldValue(fieldConservativeHeadingAccuracy);
+      static const auto fieldAttitude = clazz->getField<jni::JArrayDouble>("attitude");
+      jni::local_ref<jni::JArrayDouble> attitude = this->getFieldValue(fieldAttitude);
       static const auto fieldTimestamp = clazz->getField<double>("timestamp");
       double timestamp = this->getFieldValue(fieldTimestamp);
       static const auto fieldSource = clazz->getField<jni::JString>("source");
@@ -55,6 +60,13 @@ namespace margelo::nitro::munimlocation {
         x != nullptr ? std::make_optional(x->value()) : std::nullopt,
         y != nullptr ? std::make_optional(y->value()) : std::nullopt,
         z != nullptr ? std::make_optional(z->value()) : std::nullopt,
+        conservativeHeadingAccuracy != nullptr ? std::make_optional(conservativeHeadingAccuracy->value()) : std::nullopt,
+        attitude != nullptr ? std::make_optional([&]() {
+          size_t __size = attitude->size();
+          std::vector<double> __vector(__size);
+          attitude->getRegion(0, __size, __vector.data());
+          return __vector;
+        }()) : std::nullopt,
         timestamp,
         source->toStdString()
       );
@@ -66,7 +78,7 @@ namespace margelo::nitro::munimlocation {
      */
     [[maybe_unused]]
     static jni::local_ref<JHeading::javaobject> fromCpp(const Heading& value) {
-      using JSignature = JHeading(double, double, double, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, double, jni::alias_ref<jni::JString>);
+      using JSignature = JHeading(double, double, double, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JArrayDouble>, double, jni::alias_ref<jni::JString>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -77,6 +89,13 @@ namespace margelo::nitro::munimlocation {
         value.x.has_value() ? jni::JDouble::valueOf(value.x.value()) : nullptr,
         value.y.has_value() ? jni::JDouble::valueOf(value.y.value()) : nullptr,
         value.z.has_value() ? jni::JDouble::valueOf(value.z.value()) : nullptr,
+        value.conservativeHeadingAccuracy.has_value() ? jni::JDouble::valueOf(value.conservativeHeadingAccuracy.value()) : nullptr,
+        value.attitude.has_value() ? [&]() {
+          size_t __size = value.attitude.value().size();
+          jni::local_ref<jni::JArrayDouble> __array = jni::JArrayDouble::newArray(__size);
+          __array->setRegion(0, __size, value.attitude.value().data());
+          return __array;
+        }() : nullptr,
         value.timestamp,
         jni::make_jstring(value.source)
       );

@@ -18,7 +18,7 @@ public extension Heading {
   /**
    * Create a new instance of `Heading`.
    */
-  init(magneticHeading: Double, trueHeading: Double, headingAccuracy: Double, x: Double?, y: Double?, z: Double?, timestamp: Double, source: String) {
+  init(magneticHeading: Double, trueHeading: Double, headingAccuracy: Double, x: Double?, y: Double?, z: Double?, conservativeHeadingAccuracy: Double?, attitude: [Double]?, timestamp: Double, source: String) {
     self.init(magneticHeading, trueHeading, headingAccuracy, { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = x {
         return bridge.create_std__optional_double_(__unwrappedValue)
@@ -34,6 +34,24 @@ public extension Heading {
     }(), { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = z {
         return bridge.create_std__optional_double_(__unwrappedValue)
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_double_ in
+      if let __unwrappedValue = conservativeHeadingAccuracy {
+        return bridge.create_std__optional_double_(__unwrappedValue)
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_std__vector_double__ in
+      if let __unwrappedValue = attitude {
+        return bridge.create_std__optional_std__vector_double__({ () -> bridge.std__vector_double_ in
+          var __vector = bridge.create_std__vector_double_(__unwrappedValue.count)
+          for __item in __unwrappedValue {
+            __vector.push_back(__item)
+          }
+          return __vector
+        }())
       } else {
         return .init()
       }
@@ -85,6 +103,30 @@ public extension Heading {
       if bridge.has_value_std__optional_double_(self.__z) {
         let __unwrapped = bridge.get_std__optional_double_(self.__z)
         return __unwrapped
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var conservativeHeadingAccuracy: Double? {
+    return { () -> Double? in
+      if bridge.has_value_std__optional_double_(self.__conservativeHeadingAccuracy) {
+        let __unwrapped = bridge.get_std__optional_double_(self.__conservativeHeadingAccuracy)
+        return __unwrapped
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var attitude: [Double]? {
+    return { () -> [Double]? in
+      if bridge.has_value_std__optional_std__vector_double__(self.__attitude) {
+        let __unwrapped = bridge.get_std__optional_std__vector_double__(self.__attitude)
+        return __unwrapped.map({ __item in __item })
       } else {
         return nil
       }

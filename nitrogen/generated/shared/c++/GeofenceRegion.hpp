@@ -49,10 +49,11 @@ namespace margelo::nitro::munimlocation {
     double loiteringDelayMs     SWIFT_PRIVATE;
     double expirationMs     SWIFT_PRIVATE;
     bool notifyOnStartIfInside     SWIFT_PRIVATE;
+    double notificationResponsivenessMs     SWIFT_PRIVATE;
 
   public:
     GeofenceRegion() = default;
-    explicit GeofenceRegion(std::string identifier, double latitude, double longitude, double radius, bool notifyOnEntry, bool notifyOnExit, bool notifyOnDwell, double loiteringDelayMs, double expirationMs, bool notifyOnStartIfInside): identifier(identifier), latitude(latitude), longitude(longitude), radius(radius), notifyOnEntry(notifyOnEntry), notifyOnExit(notifyOnExit), notifyOnDwell(notifyOnDwell), loiteringDelayMs(loiteringDelayMs), expirationMs(expirationMs), notifyOnStartIfInside(notifyOnStartIfInside) {}
+    explicit GeofenceRegion(std::string identifier, double latitude, double longitude, double radius, bool notifyOnEntry, bool notifyOnExit, bool notifyOnDwell, double loiteringDelayMs, double expirationMs, bool notifyOnStartIfInside, double notificationResponsivenessMs): identifier(identifier), latitude(latitude), longitude(longitude), radius(radius), notifyOnEntry(notifyOnEntry), notifyOnExit(notifyOnExit), notifyOnDwell(notifyOnDwell), loiteringDelayMs(loiteringDelayMs), expirationMs(expirationMs), notifyOnStartIfInside(notifyOnStartIfInside), notificationResponsivenessMs(notificationResponsivenessMs) {}
 
   public:
     friend bool operator==(const GeofenceRegion& lhs, const GeofenceRegion& rhs) = default;
@@ -77,7 +78,8 @@ namespace margelo::nitro {
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "notifyOnDwell"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "loiteringDelayMs"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "expirationMs"))),
-        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "notifyOnStartIfInside")))
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "notifyOnStartIfInside"))),
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "notificationResponsivenessMs")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::munimlocation::GeofenceRegion& arg) {
@@ -92,6 +94,7 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "loiteringDelayMs"), JSIConverter<double>::toJSI(runtime, arg.loiteringDelayMs));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "expirationMs"), JSIConverter<double>::toJSI(runtime, arg.expirationMs));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "notifyOnStartIfInside"), JSIConverter<bool>::toJSI(runtime, arg.notifyOnStartIfInside));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "notificationResponsivenessMs"), JSIConverter<double>::toJSI(runtime, arg.notificationResponsivenessMs));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -112,6 +115,7 @@ namespace margelo::nitro {
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "loiteringDelayMs")))) return false;
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "expirationMs")))) return false;
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "notifyOnStartIfInside")))) return false;
+      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "notificationResponsivenessMs")))) return false;
       return true;
     }
   };

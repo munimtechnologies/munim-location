@@ -18,7 +18,7 @@ public extension GnssInfo {
   /**
    * Create a new instance of `GnssInfo`.
    */
-  init(supported: Bool, hardwareModelName: String?, yearOfHardware: Double?, hasMeasurements: Bool, hasNavigationMessages: Bool, hasAntennaInfo: Bool, hasSatelliteBlocklist: Bool, hasMeasurementCorrections: Bool, hasLowPowerMode: Bool, hasSatellitePvt: Bool, hasAccumulatedDeltaRange: Bool) {
+  init(supported: Bool, hardwareModelName: String?, yearOfHardware: Double?, hasMeasurements: Bool, hasNavigationMessages: Bool, hasAntennaInfo: Bool, hasSatelliteBlocklist: Bool, hasMeasurementCorrections: Bool, hasLowPowerMode: Bool, hasSatellitePvt: Bool, hasAccumulatedDeltaRange: Bool, capabilities: [GnssCapability], signalTypes: [GnssSignalType]) {
     self.init(supported, { () -> bridge.std__optional_std__string_ in
       if let __unwrappedValue = hardwareModelName {
         return bridge.create_std__optional_std__string_(std.string(__unwrappedValue))
@@ -31,7 +31,19 @@ public extension GnssInfo {
       } else {
         return .init()
       }
-    }(), hasMeasurements, hasNavigationMessages, hasAntennaInfo, hasSatelliteBlocklist, hasMeasurementCorrections, hasLowPowerMode, hasSatellitePvt, hasAccumulatedDeltaRange)
+    }(), hasMeasurements, hasNavigationMessages, hasAntennaInfo, hasSatelliteBlocklist, hasMeasurementCorrections, hasLowPowerMode, hasSatellitePvt, hasAccumulatedDeltaRange, { () -> bridge.std__vector_GnssCapability_ in
+      var __vector = bridge.create_std__vector_GnssCapability_(capabilities.count)
+      for __item in capabilities {
+        __vector.push_back(__item)
+      }
+      return __vector
+    }(), { () -> bridge.std__vector_GnssSignalType_ in
+      var __vector = bridge.create_std__vector_GnssSignalType_(signalTypes.count)
+      for __item in signalTypes {
+        __vector.push_back(__item)
+      }
+      return __vector
+    }())
   }
 
   @inline(__always)
@@ -101,5 +113,15 @@ public extension GnssInfo {
   @inline(__always)
   var hasAccumulatedDeltaRange: Bool {
     return self.__hasAccumulatedDeltaRange
+  }
+  
+  @inline(__always)
+  var capabilities: [GnssCapability] {
+    return self.__capabilities.map({ __item in __item })
+  }
+  
+  @inline(__always)
+  var signalTypes: [GnssSignalType] {
+    return self.__signalTypes.map({ __item in __item })
   }
 }

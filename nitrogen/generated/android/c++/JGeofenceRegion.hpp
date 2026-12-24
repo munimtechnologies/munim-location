@@ -51,6 +51,8 @@ namespace margelo::nitro::munimlocation {
       double expirationMs = this->getFieldValue(fieldExpirationMs);
       static const auto fieldNotifyOnStartIfInside = clazz->getField<jboolean>("notifyOnStartIfInside");
       jboolean notifyOnStartIfInside = this->getFieldValue(fieldNotifyOnStartIfInside);
+      static const auto fieldNotificationResponsivenessMs = clazz->getField<double>("notificationResponsivenessMs");
+      double notificationResponsivenessMs = this->getFieldValue(fieldNotificationResponsivenessMs);
       return GeofenceRegion(
         identifier->toStdString(),
         latitude,
@@ -61,7 +63,8 @@ namespace margelo::nitro::munimlocation {
         static_cast<bool>(notifyOnDwell),
         loiteringDelayMs,
         expirationMs,
-        static_cast<bool>(notifyOnStartIfInside)
+        static_cast<bool>(notifyOnStartIfInside),
+        notificationResponsivenessMs
       );
     }
 
@@ -71,7 +74,7 @@ namespace margelo::nitro::munimlocation {
      */
     [[maybe_unused]]
     static jni::local_ref<JGeofenceRegion::javaobject> fromCpp(const GeofenceRegion& value) {
-      using JSignature = JGeofenceRegion(jni::alias_ref<jni::JString>, double, double, double, jboolean, jboolean, jboolean, double, double, jboolean);
+      using JSignature = JGeofenceRegion(jni::alias_ref<jni::JString>, double, double, double, jboolean, jboolean, jboolean, double, double, jboolean, double);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -85,7 +88,8 @@ namespace margelo::nitro::munimlocation {
         value.notifyOnDwell,
         value.loiteringDelayMs,
         value.expirationMs,
-        value.notifyOnStartIfInside
+        value.notifyOnStartIfInside,
+        value.notificationResponsivenessMs
       );
     }
   };

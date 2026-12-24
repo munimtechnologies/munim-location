@@ -29,6 +29,8 @@ public extension HeadingOrientation {
         self = .faceup
       case "faceDown":
         self = .facedown
+      case "interface":
+        self = .interface
       default:
         return nil
     }
@@ -51,6 +53,8 @@ public extension HeadingOrientation {
         return "faceUp"
       case .facedown:
         return "faceDown"
+      case .interface:
+        return "interface"
     }
   }
 }

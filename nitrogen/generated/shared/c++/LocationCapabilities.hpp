@@ -68,10 +68,15 @@ namespace margelo::nitro::munimlocation {
     bool locationPushAvailable     SWIFT_PRIVATE;
     bool motionActivityAvailable     SWIFT_PRIVATE;
     bool gnssAntennaInfoAvailable     SWIFT_PRIVATE;
+    bool motionActivityHistoryAvailable     SWIFT_PRIVATE;
+    bool mslAltitudeConversionAvailable     SWIFT_PRIVATE;
+    bool systemLocationButtonAvailable     SWIFT_PRIVATE;
+    bool widgetUpdatesAuthorized     SWIFT_PRIVATE;
+    double maxGeofenceRadius     SWIFT_PRIVATE;
 
   public:
     LocationCapabilities() = default;
-    explicit LocationCapabilities(std::string platform, std::string osVersion, bool locationServicesEnabled, bool headingAvailable, bool significantChangeAvailable, bool visitsAvailable, bool regionMonitoringAvailable, double maxMonitoredRegions, std::string geofencingEngine, bool beaconRangingAvailable, bool beaconMonitoringAvailable, bool liveUpdatesAvailable, bool serviceSessionAvailable, bool backgroundActivitySessionAvailable, bool temporaryFullAccuracyAvailable, bool altimeterAvailable, bool absoluteAltitudeAvailable, bool gnssStatusAvailable, bool nmeaAvailable, bool gnssMeasurementsAvailable, bool gnssNavigationMessagesAvailable, bool fusedLocationAvailable, bool fusedOrientationAvailable, bool geocoderAvailable, bool mockLocationAvailable, bool backgroundLocationModeEnabled, bool locationPushAvailable, bool motionActivityAvailable, bool gnssAntennaInfoAvailable): platform(platform), osVersion(osVersion), locationServicesEnabled(locationServicesEnabled), headingAvailable(headingAvailable), significantChangeAvailable(significantChangeAvailable), visitsAvailable(visitsAvailable), regionMonitoringAvailable(regionMonitoringAvailable), maxMonitoredRegions(maxMonitoredRegions), geofencingEngine(geofencingEngine), beaconRangingAvailable(beaconRangingAvailable), beaconMonitoringAvailable(beaconMonitoringAvailable), liveUpdatesAvailable(liveUpdatesAvailable), serviceSessionAvailable(serviceSessionAvailable), backgroundActivitySessionAvailable(backgroundActivitySessionAvailable), temporaryFullAccuracyAvailable(temporaryFullAccuracyAvailable), altimeterAvailable(altimeterAvailable), absoluteAltitudeAvailable(absoluteAltitudeAvailable), gnssStatusAvailable(gnssStatusAvailable), nmeaAvailable(nmeaAvailable), gnssMeasurementsAvailable(gnssMeasurementsAvailable), gnssNavigationMessagesAvailable(gnssNavigationMessagesAvailable), fusedLocationAvailable(fusedLocationAvailable), fusedOrientationAvailable(fusedOrientationAvailable), geocoderAvailable(geocoderAvailable), mockLocationAvailable(mockLocationAvailable), backgroundLocationModeEnabled(backgroundLocationModeEnabled), locationPushAvailable(locationPushAvailable), motionActivityAvailable(motionActivityAvailable), gnssAntennaInfoAvailable(gnssAntennaInfoAvailable) {}
+    explicit LocationCapabilities(std::string platform, std::string osVersion, bool locationServicesEnabled, bool headingAvailable, bool significantChangeAvailable, bool visitsAvailable, bool regionMonitoringAvailable, double maxMonitoredRegions, std::string geofencingEngine, bool beaconRangingAvailable, bool beaconMonitoringAvailable, bool liveUpdatesAvailable, bool serviceSessionAvailable, bool backgroundActivitySessionAvailable, bool temporaryFullAccuracyAvailable, bool altimeterAvailable, bool absoluteAltitudeAvailable, bool gnssStatusAvailable, bool nmeaAvailable, bool gnssMeasurementsAvailable, bool gnssNavigationMessagesAvailable, bool fusedLocationAvailable, bool fusedOrientationAvailable, bool geocoderAvailable, bool mockLocationAvailable, bool backgroundLocationModeEnabled, bool locationPushAvailable, bool motionActivityAvailable, bool gnssAntennaInfoAvailable, bool motionActivityHistoryAvailable, bool mslAltitudeConversionAvailable, bool systemLocationButtonAvailable, bool widgetUpdatesAuthorized, double maxGeofenceRadius): platform(platform), osVersion(osVersion), locationServicesEnabled(locationServicesEnabled), headingAvailable(headingAvailable), significantChangeAvailable(significantChangeAvailable), visitsAvailable(visitsAvailable), regionMonitoringAvailable(regionMonitoringAvailable), maxMonitoredRegions(maxMonitoredRegions), geofencingEngine(geofencingEngine), beaconRangingAvailable(beaconRangingAvailable), beaconMonitoringAvailable(beaconMonitoringAvailable), liveUpdatesAvailable(liveUpdatesAvailable), serviceSessionAvailable(serviceSessionAvailable), backgroundActivitySessionAvailable(backgroundActivitySessionAvailable), temporaryFullAccuracyAvailable(temporaryFullAccuracyAvailable), altimeterAvailable(altimeterAvailable), absoluteAltitudeAvailable(absoluteAltitudeAvailable), gnssStatusAvailable(gnssStatusAvailable), nmeaAvailable(nmeaAvailable), gnssMeasurementsAvailable(gnssMeasurementsAvailable), gnssNavigationMessagesAvailable(gnssNavigationMessagesAvailable), fusedLocationAvailable(fusedLocationAvailable), fusedOrientationAvailable(fusedOrientationAvailable), geocoderAvailable(geocoderAvailable), mockLocationAvailable(mockLocationAvailable), backgroundLocationModeEnabled(backgroundLocationModeEnabled), locationPushAvailable(locationPushAvailable), motionActivityAvailable(motionActivityAvailable), gnssAntennaInfoAvailable(gnssAntennaInfoAvailable), motionActivityHistoryAvailable(motionActivityHistoryAvailable), mslAltitudeConversionAvailable(mslAltitudeConversionAvailable), systemLocationButtonAvailable(systemLocationButtonAvailable), widgetUpdatesAuthorized(widgetUpdatesAuthorized), maxGeofenceRadius(maxGeofenceRadius) {}
 
   public:
     friend bool operator==(const LocationCapabilities& lhs, const LocationCapabilities& rhs) = default;
@@ -115,7 +120,12 @@ namespace margelo::nitro {
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "backgroundLocationModeEnabled"))),
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "locationPushAvailable"))),
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "motionActivityAvailable"))),
-        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "gnssAntennaInfoAvailable")))
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "gnssAntennaInfoAvailable"))),
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "motionActivityHistoryAvailable"))),
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "mslAltitudeConversionAvailable"))),
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "systemLocationButtonAvailable"))),
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "widgetUpdatesAuthorized"))),
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "maxGeofenceRadius")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::munimlocation::LocationCapabilities& arg) {
@@ -149,6 +159,11 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "locationPushAvailable"), JSIConverter<bool>::toJSI(runtime, arg.locationPushAvailable));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "motionActivityAvailable"), JSIConverter<bool>::toJSI(runtime, arg.motionActivityAvailable));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "gnssAntennaInfoAvailable"), JSIConverter<bool>::toJSI(runtime, arg.gnssAntennaInfoAvailable));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "motionActivityHistoryAvailable"), JSIConverter<bool>::toJSI(runtime, arg.motionActivityHistoryAvailable));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "mslAltitudeConversionAvailable"), JSIConverter<bool>::toJSI(runtime, arg.mslAltitudeConversionAvailable));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "systemLocationButtonAvailable"), JSIConverter<bool>::toJSI(runtime, arg.systemLocationButtonAvailable));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "widgetUpdatesAuthorized"), JSIConverter<bool>::toJSI(runtime, arg.widgetUpdatesAuthorized));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "maxGeofenceRadius"), JSIConverter<double>::toJSI(runtime, arg.maxGeofenceRadius));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -188,6 +203,11 @@ namespace margelo::nitro {
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "locationPushAvailable")))) return false;
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "motionActivityAvailable")))) return false;
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "gnssAntennaInfoAvailable")))) return false;
+      if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "motionActivityHistoryAvailable")))) return false;
+      if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "mslAltitudeConversionAvailable")))) return false;
+      if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "systemLocationButtonAvailable")))) return false;
+      if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "widgetUpdatesAuthorized")))) return false;
+      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "maxGeofenceRadius")))) return false;
       return true;
     }
   };

@@ -23,6 +23,13 @@ enum MunimLocationGeocoder {
                     return
                 }
                 request.preferredLocale = locale(options.locale)
+                if options.regionRadius > 0 {
+                    request.region = MKCoordinateRegion(
+                        center: regionCenter(options),
+                        latitudinalMeters: options.regionRadius * 2,
+                        longitudinalMeters: options.regionRadius * 2
+                    )
+                }
                 request.getMapItems { items, error in
                     complete(items: items, error: error, options: options, completion)
                 }
@@ -33,7 +40,10 @@ enum MunimLocationGeocoder {
                 completion(.failure(MunimLocationError.unsupported("MapKit geocoding (iOS 26+)")))
                 return
             }
-            CLGeocoder().geocodeAddressString(address, in: nil, preferredLocale: locale(options.locale)) { placemarks, error in
+            let region = options.regionRadius > 0
+                ? CLCircularRegion(center: regionCenter(options), radius: options.regionRadius, identifier: "munim-location.geocode")
+                : nil
+            CLGeocoder().geocodeAddressString(address, in: region, preferredLocale: locale(options.locale)) { placemarks, error in
                 complete(placemarks: placemarks, error: error, options: options, completion)
             }
         }
@@ -63,6 +73,10 @@ enum MunimLocationGeocoder {
                 complete(placemarks: placemarks, error: error, options: options, completion)
             }
         }
+    }
+
+    private static func regionCenter(_ options: GeocodeOptions) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: options.regionLatitude, longitude: options.regionLongitude)
     }
 
     private static func locale(_ identifier: String) -> Locale? {

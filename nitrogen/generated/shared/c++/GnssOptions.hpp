@@ -44,10 +44,12 @@ namespace margelo::nitro::munimlocation {
     bool measurements     SWIFT_PRIVATE;
     bool navigationMessages     SWIFT_PRIVATE;
     bool antennaInfo     SWIFT_PRIVATE;
+    bool fullTracking     SWIFT_PRIVATE;
+    double measurementIntervalMs     SWIFT_PRIVATE;
 
   public:
     GnssOptions() = default;
-    explicit GnssOptions(bool status, bool nmea, bool measurements, bool navigationMessages, bool antennaInfo): status(status), nmea(nmea), measurements(measurements), navigationMessages(navigationMessages), antennaInfo(antennaInfo) {}
+    explicit GnssOptions(bool status, bool nmea, bool measurements, bool navigationMessages, bool antennaInfo, bool fullTracking, double measurementIntervalMs): status(status), nmea(nmea), measurements(measurements), navigationMessages(navigationMessages), antennaInfo(antennaInfo), fullTracking(fullTracking), measurementIntervalMs(measurementIntervalMs) {}
 
   public:
     friend bool operator==(const GnssOptions& lhs, const GnssOptions& rhs) = default;
@@ -67,7 +69,9 @@ namespace margelo::nitro {
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "nmea"))),
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "measurements"))),
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "navigationMessages"))),
-        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "antennaInfo")))
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "antennaInfo"))),
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "fullTracking"))),
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "measurementIntervalMs")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::munimlocation::GnssOptions& arg) {
@@ -77,6 +81,8 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "measurements"), JSIConverter<bool>::toJSI(runtime, arg.measurements));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "navigationMessages"), JSIConverter<bool>::toJSI(runtime, arg.navigationMessages));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "antennaInfo"), JSIConverter<bool>::toJSI(runtime, arg.antennaInfo));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "fullTracking"), JSIConverter<bool>::toJSI(runtime, arg.fullTracking));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "measurementIntervalMs"), JSIConverter<double>::toJSI(runtime, arg.measurementIntervalMs));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -92,6 +98,8 @@ namespace margelo::nitro {
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "measurements")))) return false;
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "navigationMessages")))) return false;
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "antennaInfo")))) return false;
+      if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "fullTracking")))) return false;
+      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "measurementIntervalMs")))) return false;
       return true;
     }
   };

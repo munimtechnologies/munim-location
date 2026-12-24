@@ -37,7 +37,9 @@ import com.margelo.nitro.munimlocation.LocationSettingsResult
 import com.margelo.nitro.munimlocation.MockLocation
 import com.margelo.nitro.munimlocation.MotionActivity
 import com.margelo.nitro.munimlocation.MotionPermission
+import com.margelo.nitro.munimlocation.MslAltitude
 import com.margelo.nitro.munimlocation.PermissionStatus
+import com.margelo.nitro.munimlocation.ProviderDetails
 import com.margelo.nitro.munimlocation.ProviderStatus
 import com.margelo.nitro.munimlocation.ServiceSessionAuthorization
 import com.margelo.nitro.munimlocation.WatchOptions
@@ -236,6 +238,9 @@ class HybridMunimLocation : HybridMunimLocationSpec() {
 
   override fun getProviderStatus(): Promise<ProviderStatus> = Promise.resolved(LocationEngine.providerStatus(context))
 
+  override fun getProviderDetails(): Promise<Array<ProviderDetails>> =
+    promise { resolve, _ -> resolve(LocationEngine.providerDetails(context)) }
+
   override fun checkLocationSettings(priority: LocationPriority, needBle: Boolean): Promise<LocationSettingsResult> =
     promise { resolve, _ -> LocationEngine.checkSettings(priority, needBle, resolve) }
 
@@ -358,6 +363,15 @@ class HybridMunimLocation : HybridMunimLocationSpec() {
 
   override fun stopAltitudeUpdates() = LocationSensors.stopAltitude(context)
 
+  override fun getMslAltitude(
+    latitude: Double,
+    longitude: Double,
+    ellipsoidalAltitude: Double,
+    verticalAccuracy: Double
+  ): Promise<MslAltitude> = promise { resolve, reject ->
+    LocationAltitude.toMsl(context, latitude, longitude, ellipsoidalAltitude, verticalAccuracy, resolve, reject)
+  }
+
   // ---------- Motion activity ----------
 
   override fun getMotionPermission(): Promise<MotionPermission> = Promise.resolved(LocationMotion.permission(context))
@@ -384,6 +398,20 @@ class HybridMunimLocation : HybridMunimLocationSpec() {
   override fun stopMotionActivityUpdates() = LocationMotion.removeObserver(context, "js")
 
   override fun getLastMotionActivity(): Promise<MotionActivity?> = Promise.resolved(LocationMotion.last)
+
+  override fun getCurrentMotionActivity(timeoutMs: Double): Promise<MotionActivity> = promise { resolve, reject ->
+    when (LocationMotion.permission(context)) {
+      MotionPermission.UNAVAILABLE ->
+        reject(LocationException("E_UNSUPPORTED", "Motion activity needs Google Play services"))
+      MotionPermission.GRANTED -> LocationMotion.sample(context, timeoutMs, resolve, reject)
+      else -> reject(
+        LocationException("E_MOTION_PERMISSION_DENIED", "Motion activity needs the ACTIVITY_RECOGNITION permission")
+      )
+    }
+  }
+
+  override fun getMotionActivityHistory(fromMs: Double, toMs: Double): Promise<Array<MotionActivity>> =
+    Promise.rejected(unsupported("Motion activity history"))
 
   // ---------- GNSS ----------
 
@@ -465,7 +493,12 @@ class HybridMunimLocation : HybridMunimLocationSpec() {
             LocationPermissions.declaredInManifest(context, "android.permission.FOREGROUND_SERVICE_LOCATION"),
         locationPushAvailable = false,
         motionActivityAvailable = LocationMotion.available(context),
-        gnssAntennaInfoAvailable = LocationGnss.antennaInfoAvailable(context)
+        gnssAntennaInfoAvailable = LocationGnss.antennaInfoAvailable(context),
+        motionActivityHistoryAvailable = false,
+        mslAltitudeConversionAvailable = LocationAltitude.available,
+        systemLocationButtonAvailable = false,
+        widgetUpdatesAuthorized = false,
+        maxGeofenceRadius = -1.0
       )
     )
   }

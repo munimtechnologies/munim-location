@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.SystemClock
 import android.util.Log
 import com.google.android.gms.location.ActivityRecognition
+import com.google.android.gms.location.ActivityRecognitionResult
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionRequest
 import com.google.android.gms.location.ActivityTransitionResult
@@ -18,6 +19,8 @@ import com.margelo.nitro.munimlocation.MotionActivityType
 import com.margelo.nitro.munimlocation.MotionConfidence
 import com.margelo.nitro.munimlocation.MotionPermission
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Motion activity from Google Play services' Activity Recognition
@@ -32,7 +35,9 @@ import java.util.concurrent.ConcurrentHashMap
 object LocationMotion {
   private const val TAG = "MunimLocationMotion"
   const val ACTION_ACTIVITY = "com.munimlocation.ACTION_ACTIVITY"
+  const val ACTION_ACTIVITY_SAMPLE = "com.munimlocation.ACTION_ACTIVITY_SAMPLE"
   private const val REQUEST_CODE = 4
+  private const val SAMPLE_REQUEST_CODE = 5
   private const val ASKED = "asked.motion"
 
   private val observers = ConcurrentHashMap<String, (MotionActivity) -> Unit>()
@@ -178,6 +183,77 @@ object LocationMotion {
     releaseIfUnused(context)
   }
 
+  // ---------- One reading now ----------
+
+  private class SampleWaiter(val resolve: (MotionActivity) -> Unit) {
+    val done = AtomicBoolean(false)
+  }
+
+  private val sampleWaiters = ConcurrentLinkedQueue<SampleWaiter>()
+
+  private fun samplePendingIntent(context: Context) =
+    LocationEngine.pendingIntent(context, ACTION_ACTIVITY_SAMPLE, SAMPLE_REQUEST_CODE)
+
+  /**
+   * One activity reading from the sampling API: transitions only report
+   * changes, so they cannot answer "what is the device doing now".
+   */
+  fun sample(context: Context, timeoutMs: Double, resolve: (MotionActivity) -> Unit, reject: (Throwable) -> Unit) {
+    val waiter = SampleWaiter(resolve)
+    val fail: (Throwable) -> Unit = { error ->
+      if (waiter.done.compareAndSet(false, true)) {
+        sampleWaiters.remove(waiter)
+        stopSamplingIfUnused(context)
+        reject(error)
+      }
+    }
+    sampleWaiters.add(waiter)
+    ActivityRecognition.getClient(context)
+      .requestActivityUpdates(0L, samplePendingIntent(context))
+      .addOnFailureListener(LocationEngine.executor) { error ->
+        fail(LocationException("E_LOCATION_ERROR", error.message ?: "Activity recognition refused"))
+      }
+    LocationEngine.handler.postDelayed(
+      { fail(LocationException("E_LOCATION_TIMEOUT", "Timed out waiting for a motion activity")) },
+      timeoutMs.toLong().coerceAtLeast(500)
+    )
+  }
+
+  private fun stopSamplingIfUnused(context: Context) {
+    if (sampleWaiters.isNotEmpty()) return
+    try {
+      ActivityRecognition.getClient(context).removeActivityUpdates(samplePendingIntent(context))
+    } catch (_: Throwable) {
+    }
+  }
+
+  /** ACTION_ACTIVITY_SAMPLE broadcasts (see MunimLocationReceiver). */
+  fun handleSample(context: Context, intent: Intent) {
+    val result = ActivityRecognitionResult.extractResult(intent) ?: return
+    // "On foot" and "tilting" say little; prefer the walking / running (or
+    // other) reading that comes with them.
+    val best = result.probableActivities
+      .filter { it.type != DetectedActivity.TILTING && it.type != DetectedActivity.ON_FOOT && it.type != DetectedActivity.UNKNOWN }
+      .maxByOrNull { it.confidence }
+      ?.takeIf { it.confidence > 0 }
+      ?: result.mostProbableActivity
+    val activity = MotionActivity(
+      type = type(best.type),
+      confidence = when {
+        best.confidence >= 75 -> MotionConfidence.HIGH
+        best.confidence >= 50 -> MotionConfidence.MEDIUM
+        else -> MotionConfidence.LOW
+      },
+      timestamp = result.time.toDouble()
+    )
+    while (true) {
+      val waiter = sampleWaiters.poll() ?: break
+      if (waiter.done.compareAndSet(false, true)) waiter.resolve(activity)
+    }
+    // Also ends a sampling registration that outlived its process.
+    stopSamplingIfUnused(context)
+  }
+
   private fun type(activityType: Int): MotionActivityType = when (activityType) {
     DetectedActivity.STILL -> MotionActivityType.STILL
     DetectedActivity.WALKING, DetectedActivity.ON_FOOT -> MotionActivityType.WALKING
@@ -317,25 +393,31 @@ class StationaryGate(
 
 /**
  * Buffers fixes and hands them on in batches: once `size` fixes are
- * buffered, or `intervalMs` after the first buffered fix. With neither set
- * every delivery passes straight through.
+ * buffered, `intervalMs` after the first buffered fix, or once the fixes
+ * cover `distance` metres of travel. With none set every delivery passes
+ * straight through.
  */
 class LocationBatcher(
   size: Double,
   intervalMs: Double,
+  private val distance: Double,
   private val handler: Handler,
   private val output: (List<android.location.Location>) -> Unit
 ) {
   private val size = if (size > 1) size.toInt() else 0
   private val interval = if (intervalMs > 0) intervalMs.toLong() else 0L
   private val buffer = ArrayList<android.location.Location>()
+  private var travelled = 0.0
+
+  /** Last fix seen, also across batches, so no leg between two is lost. */
+  private var previous: android.location.Location? = null
   private var scheduled = false
   private val timeout = Runnable {
     synchronized(this) { scheduled = false }
     flush()
   }
 
-  val enabled: Boolean get() = size > 0 || interval > 0
+  val enabled: Boolean get() = size > 0 || interval > 0 || distance > 0
 
   fun add(locations: List<android.location.Location>) {
     if (locations.isEmpty()) return
@@ -345,7 +427,13 @@ class LocationBatcher(
     }
     val ready = synchronized(this) {
       buffer.addAll(locations)
-      if (size > 0 && buffer.size >= size) {
+      if (distance > 0) {
+        for (location in locations) {
+          previous?.let { travelled += it.distanceTo(location) }
+          previous = location
+        }
+      }
+      if ((size > 0 && buffer.size >= size) || (distance > 0 && travelled >= distance)) {
         takeLocked()
       } else {
         if (interval > 0 && !scheduled) {
@@ -373,6 +461,7 @@ class LocationBatcher(
   private fun takeLocked(): List<android.location.Location>? {
     handler.removeCallbacks(timeout)
     scheduled = false
+    travelled = 0.0
     if (buffer.isEmpty()) return null
     val batch = ArrayList(buffer)
     buffer.clear()

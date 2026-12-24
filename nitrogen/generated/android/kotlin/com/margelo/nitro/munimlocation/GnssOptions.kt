@@ -32,7 +32,13 @@ data class GnssOptions(
   val navigationMessages: Boolean,
   @DoNotStrip
   @Keep
-  val antennaInfo: Boolean
+  val antennaInfo: Boolean,
+  @DoNotStrip
+  @Keep
+  val fullTracking: Boolean,
+  @DoNotStrip
+  @Keep
+  val measurementIntervalMs: Double
 ) {
   /* primary constructor */
 
@@ -44,6 +50,8 @@ data class GnssOptions(
       && Objects.deepEquals(this.measurements, other.measurements)
       && Objects.deepEquals(this.navigationMessages, other.navigationMessages)
       && Objects.deepEquals(this.antennaInfo, other.antennaInfo)
+      && Objects.deepEquals(this.fullTracking, other.fullTracking)
+      && Objects.deepEquals(this.measurementIntervalMs, other.measurementIntervalMs)
   }
 
   override fun hashCode(): Int {
@@ -52,7 +60,9 @@ data class GnssOptions(
       nmea,
       measurements,
       navigationMessages,
-      antennaInfo
+      antennaInfo,
+      fullTracking,
+      measurementIntervalMs
     ).contentDeepHashCode()
   }
 
@@ -64,8 +74,8 @@ data class GnssOptions(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(status: Boolean, nmea: Boolean, measurements: Boolean, navigationMessages: Boolean, antennaInfo: Boolean): GnssOptions {
-      return GnssOptions(status, nmea, measurements, navigationMessages, antennaInfo)
+    private fun fromCpp(status: Boolean, nmea: Boolean, measurements: Boolean, navigationMessages: Boolean, antennaInfo: Boolean, fullTracking: Boolean, measurementIntervalMs: Double): GnssOptions {
+      return GnssOptions(status, nmea, measurements, navigationMessages, antennaInfo, fullTracking, measurementIntervalMs)
     }
   }
 }

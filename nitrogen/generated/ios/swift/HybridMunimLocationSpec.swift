@@ -29,6 +29,7 @@ public protocol HybridMunimLocationSpec_protocol: HybridObject {
   func openLocationSettings() throws -> Promise<Bool>
   func isLocationServicesEnabled() throws -> Promise<Bool>
   func getProviderStatus() throws -> Promise<ProviderStatus>
+  func getProviderDetails() throws -> Promise<[ProviderDetails]>
   func checkLocationSettings(priority: LocationPriority, needBle: Bool) throws -> Promise<LocationSettingsResult>
   func requestLocationSettingsResolution(priority: LocationPriority, needBle: Bool) throws -> Promise<Bool>
   func startServiceSession(authorization: ServiceSessionAuthorization, fullAccuracyPurposeKey: String) throws -> String
@@ -63,11 +64,14 @@ public protocol HybridMunimLocationSpec_protocol: HybridObject {
   func dismissHeadingCalibrationDisplay() throws -> Void
   func startAltitudeUpdates(absolute: Bool) throws -> Void
   func stopAltitudeUpdates() throws -> Void
+  func getMslAltitude(latitude: Double, longitude: Double, ellipsoidalAltitude: Double, verticalAccuracy: Double) throws -> Promise<MslAltitude>
   func getMotionPermission() throws -> Promise<MotionPermission>
   func requestMotionPermission() throws -> Promise<MotionPermission>
   func startMotionActivityUpdates() throws -> Promise<Void>
   func stopMotionActivityUpdates() throws -> Void
   func getLastMotionActivity() throws -> Promise<MotionActivity?>
+  func getCurrentMotionActivity(timeoutMs: Double) throws -> Promise<MotionActivity>
+  func getMotionActivityHistory(fromMs: Double, toMs: Double) throws -> Promise<[MotionActivity]>
   func getGnssInfo() throws -> Promise<GnssInfo>
   func startGnssUpdates(options: GnssOptions) throws -> Promise<Void>
   func stopGnssUpdates() throws -> Void

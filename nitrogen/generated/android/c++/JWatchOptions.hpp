@@ -15,9 +15,11 @@
 #include "JLocationAccuracy.hpp"
 #include "JLocationGranularity.hpp"
 #include "JLocationPriority.hpp"
+#include "JLocationProviderChoice.hpp"
 #include "LocationAccuracy.hpp"
 #include "LocationGranularity.hpp"
 #include "LocationPriority.hpp"
+#include "LocationProviderChoice.hpp"
 
 namespace margelo::nitro::munimlocation {
 
@@ -72,6 +74,10 @@ namespace margelo::nitro::munimlocation {
       double batchSize = this->getFieldValue(fieldBatchSize);
       static const auto fieldBatchIntervalMs = clazz->getField<double>("batchIntervalMs");
       double batchIntervalMs = this->getFieldValue(fieldBatchIntervalMs);
+      static const auto fieldBatchDistance = clazz->getField<double>("batchDistance");
+      double batchDistance = this->getFieldValue(fieldBatchDistance);
+      static const auto fieldProvider = clazz->getField<JLocationProviderChoice>("provider");
+      jni::local_ref<JLocationProviderChoice> provider = this->getFieldValue(fieldProvider);
       static const auto fieldPauseWhenStationary = clazz->getField<jboolean>("pauseWhenStationary");
       jboolean pauseWhenStationary = this->getFieldValue(fieldPauseWhenStationary);
       return WatchOptions(
@@ -92,6 +98,8 @@ namespace margelo::nitro::munimlocation {
         static_cast<bool>(showsBackgroundLocationIndicator),
         batchSize,
         batchIntervalMs,
+        batchDistance,
+        provider->toCpp(),
         static_cast<bool>(pauseWhenStationary)
       );
     }
@@ -102,7 +110,7 @@ namespace margelo::nitro::munimlocation {
      */
     [[maybe_unused]]
     static jni::local_ref<JWatchOptions::javaobject> fromCpp(const WatchOptions& value) {
-      using JSignature = JWatchOptions(jni::alias_ref<JLocationAccuracy>, jni::alias_ref<JLocationPriority>, double, double, double, double, double, double, jboolean, jni::alias_ref<JLocationGranularity>, jni::alias_ref<JActivityType>, jboolean, jboolean, jboolean, jboolean, double, double, jboolean);
+      using JSignature = JWatchOptions(jni::alias_ref<JLocationAccuracy>, jni::alias_ref<JLocationPriority>, double, double, double, double, double, double, jboolean, jni::alias_ref<JLocationGranularity>, jni::alias_ref<JActivityType>, jboolean, jboolean, jboolean, jboolean, double, double, double, jni::alias_ref<JLocationProviderChoice>, jboolean);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -124,6 +132,8 @@ namespace margelo::nitro::munimlocation {
         value.showsBackgroundLocationIndicator,
         value.batchSize,
         value.batchIntervalMs,
+        value.batchDistance,
+        JLocationProviderChoice::fromCpp(value.provider),
         value.pauseWhenStationary
       );
     }

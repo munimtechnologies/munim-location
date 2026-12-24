@@ -31,6 +31,7 @@
 
 
 #include <optional>
+#include <vector>
 #include <string>
 
 namespace margelo::nitro::munimlocation {
@@ -46,12 +47,14 @@ namespace margelo::nitro::munimlocation {
     std::optional<double> x     SWIFT_PRIVATE;
     std::optional<double> y     SWIFT_PRIVATE;
     std::optional<double> z     SWIFT_PRIVATE;
+    std::optional<double> conservativeHeadingAccuracy     SWIFT_PRIVATE;
+    std::optional<std::vector<double>> attitude     SWIFT_PRIVATE;
     double timestamp     SWIFT_PRIVATE;
     std::string source     SWIFT_PRIVATE;
 
   public:
     Heading() = default;
-    explicit Heading(double magneticHeading, double trueHeading, double headingAccuracy, std::optional<double> x, std::optional<double> y, std::optional<double> z, double timestamp, std::string source): magneticHeading(magneticHeading), trueHeading(trueHeading), headingAccuracy(headingAccuracy), x(x), y(y), z(z), timestamp(timestamp), source(source) {}
+    explicit Heading(double magneticHeading, double trueHeading, double headingAccuracy, std::optional<double> x, std::optional<double> y, std::optional<double> z, std::optional<double> conservativeHeadingAccuracy, std::optional<std::vector<double>> attitude, double timestamp, std::string source): magneticHeading(magneticHeading), trueHeading(trueHeading), headingAccuracy(headingAccuracy), x(x), y(y), z(z), conservativeHeadingAccuracy(conservativeHeadingAccuracy), attitude(attitude), timestamp(timestamp), source(source) {}
 
   public:
     friend bool operator==(const Heading& lhs, const Heading& rhs) = default;
@@ -73,6 +76,8 @@ namespace margelo::nitro {
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "x"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "y"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "z"))),
+        JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "conservativeHeadingAccuracy"))),
+        JSIConverter<std::optional<std::vector<double>>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "attitude"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "timestamp"))),
         JSIConverter<std::string>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "source")))
       );
@@ -85,6 +90,8 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "x"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.x));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "y"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.y));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "z"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.z));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "conservativeHeadingAccuracy"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.conservativeHeadingAccuracy));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "attitude"), JSIConverter<std::optional<std::vector<double>>>::toJSI(runtime, arg.attitude));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "timestamp"), JSIConverter<double>::toJSI(runtime, arg.timestamp));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "source"), JSIConverter<std::string>::toJSI(runtime, arg.source));
       return obj;
@@ -103,6 +110,8 @@ namespace margelo::nitro {
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "x")))) return false;
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "y")))) return false;
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "z")))) return false;
+      if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "conservativeHeadingAccuracy")))) return false;
+      if (!JSIConverter<std::optional<std::vector<double>>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "attitude")))) return false;
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "timestamp")))) return false;
       if (!JSIConverter<std::string>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "source")))) return false;
       return true;

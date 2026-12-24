@@ -18,8 +18,8 @@ public extension GeofenceRegion {
   /**
    * Create a new instance of `GeofenceRegion`.
    */
-  init(identifier: String, latitude: Double, longitude: Double, radius: Double, notifyOnEntry: Bool, notifyOnExit: Bool, notifyOnDwell: Bool, loiteringDelayMs: Double, expirationMs: Double, notifyOnStartIfInside: Bool) {
-    self.init(std.string(identifier), latitude, longitude, radius, notifyOnEntry, notifyOnExit, notifyOnDwell, loiteringDelayMs, expirationMs, notifyOnStartIfInside)
+  init(identifier: String, latitude: Double, longitude: Double, radius: Double, notifyOnEntry: Bool, notifyOnExit: Bool, notifyOnDwell: Bool, loiteringDelayMs: Double, expirationMs: Double, notifyOnStartIfInside: Bool, notificationResponsivenessMs: Double) {
+    self.init(std.string(identifier), latitude, longitude, radius, notifyOnEntry, notifyOnExit, notifyOnDwell, loiteringDelayMs, expirationMs, notifyOnStartIfInside, notificationResponsivenessMs)
   }
 
   @inline(__always)
@@ -70,5 +70,10 @@ public extension GeofenceRegion {
   @inline(__always)
   var notifyOnStartIfInside: Bool {
     return self.__notifyOnStartIfInside
+  }
+  
+  @inline(__always)
+  var notificationResponsivenessMs: Double {
+    return self.__notificationResponsivenessMs
   }
 }
