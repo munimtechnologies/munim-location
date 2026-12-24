@@ -137,6 +137,7 @@ function ChecksScreen({
 }
 
 function PermissionsScreen() {
+  const [foreground] = Location.useForegroundPermission()
   return (
     <>
       <Section title="Permissions">
@@ -179,10 +180,29 @@ function PermissionsScreen() {
           <Button title="App settings" onPress={() => attempt('openAppSettings', Location.openAppSettings)} />
         </Row>
       </Section>
+      <Section title="System location button">
+        <Text style={styles.note}>
+          iOS 15+ and Android 17+ draw this button themselves: a tap grants location for this session.
+        </Text>
+        <Location.LocationButton
+          label="shareCurrentLocation"
+          cornerRadius={24}
+          style={styles.locationButton}
+          onPermissionResult={granted => {
+            log('LocationButton', { granted })
+            if (granted) attempt('getCurrentPosition', () => Location.getCurrentPosition())
+          }}
+          onError={error => log('LocationButton error', `${error.code}: ${error.message}`)}
+        />
+      </Section>
       <Section title="Services">
+        <Text style={styles.note}>
+          Hook: {foreground ? `${foreground.status} (${foreground.accuracy})` : 'reading…'}
+        </Text>
         <Row>
           <Button title="Services on?" onPress={() => attempt('isLocationServicesEnabled', Location.isLocationServicesEnabled)} />
           <Button title="Providers" onPress={() => attempt('getProviderStatus', Location.getProviderStatus)} />
+          <Button title="Provider details" onPress={() => attempt('getProviderDetails', Location.getProviderDetails)} />
           <Button title="Check settings" onPress={() => attempt('checkLocationSettings', () => Location.checkLocationSettings())} />
           <Button
             title="Fix settings"
@@ -262,6 +282,24 @@ function PositionScreen() {
             }
           />
           <Button title="Last known" onPress={() => attempt('getLastKnownPosition', () => Location.getLastKnownPosition())} />
+          <Button
+            title="Current (GPS only, Android)"
+            onPress={() => attempt('getCurrentPosition gps', () => Location.getCurrentPosition({ provider: 'gps' }))}
+          />
+          <Button
+            title="Sea-level altitude"
+            onPress={() => attempt('getMslAltitude', async () => Location.getMslAltitude(await Location.getCurrentPosition()))}
+          />
+          <Button
+            title="Web API"
+            onPress={() =>
+              Location.geolocation.getCurrentPosition(
+                position => log('geolocation', position),
+                error => log('geolocation error', `${error.code}: ${error.message}`),
+                { enableHighAccuracy: true, timeout: 20000 },
+              )
+            }
+          />
         </Row>
       </Section>
       <Section title="Watch">
@@ -481,6 +519,10 @@ function HeadingScreen() {
       <Section title="Compass">
         <Row>
           <Button title="Start" onPress={() => attempt('startHeadingUpdates', () => Location.startHeadingUpdates())} />
+          <Button
+            title="Start (follow UI rotation)"
+            onPress={() => attempt('startHeadingUpdates interface', () => Location.startHeadingUpdates({ orientation: 'interface' }))}
+          />
           <Button title="Stop" onPress={() => attempt('stopHeadingUpdates', Location.stopHeadingUpdates)} />
           <Button title="Current" onPress={() => attempt('getCurrentHeading', () => Location.getCurrentHeading())} />
           <Button title="Dismiss calibration" onPress={() => attempt('dismiss', Location.dismissHeadingCalibrationDisplay)} />
@@ -535,6 +577,16 @@ function MotionScreen() {
           }}
         />
         <Button title="Last" onPress={() => attempt('getLastMotionActivity', Location.getLastMotionActivity)} />
+        <Button title="Now" onPress={() => attempt('getCurrentMotionActivity', () => Location.getCurrentMotionActivity())} />
+        <Button
+          title="Last 24 h (iOS)"
+          onPress={() =>
+            attempt('getMotionActivityHistory', async () => {
+              const history = await Location.getMotionActivityHistory({ from: Date.now() - 24 * 3600 * 1000 })
+              return { count: history.length, last: history[history.length - 1] }
+            })
+          }
+        />
       </Row>
       {activity && (
         <Text style={styles.big}>
@@ -750,6 +802,7 @@ const styles = StyleSheet.create({
   note: { color: '#475569', marginBottom: 8 },
   summary: { fontWeight: '700', marginVertical: 8 },
   result: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 12, marginVertical: 1 },
+  locationButton: { width: 280, height: 48 },
   mono: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 12, marginTop: 6 },
   big: { fontSize: 18, fontWeight: '600', marginTop: 8 },
   input: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6, minWidth: 90, margin: 4, backgroundColor: '#FFFFFF' },
