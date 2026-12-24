@@ -1,3 +1,25 @@
+## [0.5.0](https://github.com/munimtechnologies/munim-location/compare/v0.4.1...v0.5.0) (2026-12-24)
+
+### ✨ Features
+
+* location source choice, sea-level altitude, motion readings and history, full GNSS data ([904dd5e](https://github.com/munimtechnologies/munim-location/commit/904dd5e175efeb3f08a203bdb073d27c1cde627c))
+* LocationButton, the system location button of iOS 15+ and Android 17+ ([72299a5](https://github.com/munimtechnologies/munim-location/commit/72299a567bbaa164217c8b1af081d3e2b94b70f6))
+* permission hooks and the web Geolocation API ([f7bdfce](https://github.com/munimtechnologies/munim-location/commit/f7bdfcedbc628915886c92cd0b68e201db5de4a5))
+
+### 🐛 Bug Fixes
+
+* **ios:** geocode in a region with CLGeocoder, MapKit's geocoder ignores it ([fdefbde](https://github.com/munimtechnologies/munim-location/commit/fdefbdef4217f1ad939b05be16885890b0a30d00))
+* one-shot positions with approximate location, concurrent getCurrentHeading calls ([0a9c9d9](https://github.com/munimtechnologies/munim-location/commit/0a9c9d9c508fce495082734af41862032ebc8dbf))
+
+### 📚 Documentation
+
+* Munim Technologies star-repo image instead of Expo's ([95bde8f](https://github.com/munimtechnologies/munim-location/commit/95bde8f411943fe45615b7cd5f0c8493c7738ee5))
+* README and example for the new features ([e2de186](https://github.com/munimtechnologies/munim-location/commit/e2de186d72e50c5b9c3924b3737744f03b5fec51))
+
+### 🛠️ Other changes
+
+* **deps:** React Native 0.89.1, semantic-release 26.0.3, patched dev dependencies ([3d9367e](https://github.com/munimtechnologies/munim-location/commit/3d9367ee554ee86384b2cecb866f36a70990f233))
+
 ## [0.4.1](https://github.com/munimtechnologies/munim-location/compare/v0.4.0...v0.4.1) (2026-11-17)
 
 ### 🛠️ Other changes
