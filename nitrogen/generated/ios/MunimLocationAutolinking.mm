@@ -11,6 +11,7 @@
 #import <type_traits>
 
 #include "HybridMunimLocationSpecSwift.hpp"
+#include "HybridMunimLocationButtonSpecSwift.hpp"
 
 @interface MunimLocationAutolinking : NSObject
 @end
@@ -25,6 +26,13 @@
     "MunimLocation",
     []() -> std::shared_ptr<HybridObject> {
       std::shared_ptr<HybridMunimLocationSpec> hybridObject = MunimLocation::MunimLocationAutolinking::createMunimLocation();
+      return hybridObject;
+    }
+  );
+  HybridObjectRegistry::registerHybridObjectConstructor(
+    "MunimLocationButton",
+    []() -> std::shared_ptr<HybridObject> {
+      std::shared_ptr<HybridMunimLocationButtonSpec> hybridObject = MunimLocation::MunimLocationAutolinking::createMunimLocationButton();
       return hybridObject;
     }
   );

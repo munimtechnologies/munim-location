@@ -496,7 +496,7 @@ class HybridMunimLocation : HybridMunimLocationSpec() {
         gnssAntennaInfoAvailable = LocationGnss.antennaInfoAvailable(context),
         motionActivityHistoryAvailable = false,
         mslAltitudeConversionAvailable = LocationAltitude.available,
-        systemLocationButtonAvailable = false,
+        systemLocationButtonAvailable = Build.VERSION.SDK_INT >= 30 && SystemLocationButton.available(context),
         widgetUpdatesAuthorized = false,
         maxGeofenceRadius = -1.0
       )

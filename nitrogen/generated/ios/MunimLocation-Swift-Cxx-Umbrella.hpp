@@ -50,6 +50,8 @@ namespace margelo::nitro::munimlocation { struct HeadingOptions; }
 namespace margelo::nitro::munimlocation { enum class HeadingOrientation; }
 // Forward declaration of `Heading` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct Heading; }
+// Forward declaration of `HybridMunimLocationButtonSpec` to properly resolve imports.
+namespace margelo::nitro::munimlocation { class HybridMunimLocationButtonSpec; }
 // Forward declaration of `HybridMunimLocationSpec` to properly resolve imports.
 namespace margelo::nitro::munimlocation { class HybridMunimLocationSpec; }
 // Forward declaration of `LastKnownPositionOptions` to properly resolve imports.
@@ -58,6 +60,10 @@ namespace margelo::nitro::munimlocation { struct LastKnownPositionOptions; }
 namespace margelo::nitro::munimlocation { enum class LocationAccuracy; }
 // Forward declaration of `LocationBatchSource` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class LocationBatchSource; }
+// Forward declaration of `LocationButtonIcon` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class LocationButtonIcon; }
+// Forward declaration of `LocationButtonLabel` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class LocationButtonLabel; }
 // Forward declaration of `LocationCapabilities` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct LocationCapabilities; }
 // Forward declaration of `LocationGranularity` to properly resolve imports.
@@ -119,11 +125,14 @@ namespace margelo::nitro::munimlocation { struct WatchOptions; }
 #include "Heading.hpp"
 #include "HeadingOptions.hpp"
 #include "HeadingOrientation.hpp"
+#include "HybridMunimLocationButtonSpec.hpp"
 #include "HybridMunimLocationSpec.hpp"
 #include "LastKnownPositionOptions.hpp"
 #include "Location.hpp"
 #include "LocationAccuracy.hpp"
 #include "LocationBatchSource.hpp"
+#include "LocationButtonIcon.hpp"
+#include "LocationButtonLabel.hpp"
 #include "LocationCapabilities.hpp"
 #include "LocationGranularity.hpp"
 #include "LocationPriority.hpp"
@@ -161,6 +170,8 @@ namespace margelo::nitro::munimlocation { struct WatchOptions; }
 #include <NitroModules/DateToChronoDate.hpp>
 
 // Forward declarations of Swift defined types
+// Forward declaration of `HybridMunimLocationButtonSpec_cxx` to properly resolve imports.
+namespace MunimLocation { class HybridMunimLocationButtonSpec_cxx; }
 // Forward declaration of `HybridMunimLocationSpec_cxx` to properly resolve imports.
 namespace MunimLocation { class HybridMunimLocationSpec_cxx; }
 

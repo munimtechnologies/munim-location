@@ -34,8 +34,12 @@ target_sources(
   ../nitrogen/generated/android/MunimLocationOnLoad.cpp
   # Shared Nitrogen C++ sources
   ../nitrogen/generated/shared/c++/HybridMunimLocationSpec.cpp
+  ../nitrogen/generated/shared/c++/HybridMunimLocationButtonSpec.cpp
+  ../nitrogen/generated/shared/c++/views/HybridMunimLocationButtonComponent.cpp
   # Android-specific Nitrogen C++ sources
   ../nitrogen/generated/android/c++/JHybridMunimLocationSpec.cpp
+  ../nitrogen/generated/android/c++/JHybridMunimLocationButtonSpec.cpp
+  ../nitrogen/generated/android/c++/views/JHybridMunimLocationButtonStateUpdater.cpp
 )
 
 # From node_modules/react-native/ReactAndroid/cmake-utils/folly-flags.cmake

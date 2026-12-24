@@ -28,6 +28,8 @@ namespace margelo::nitro::munimlocation { struct GnssInfo; }
 namespace margelo::nitro::munimlocation { struct GnssSignalType; }
 // Forward declaration of `Heading` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct Heading; }
+// Forward declaration of `HybridMunimLocationButtonSpec` to properly resolve imports.
+namespace margelo::nitro::munimlocation { class HybridMunimLocationButtonSpec; }
 // Forward declaration of `HybridMunimLocationSpec` to properly resolve imports.
 namespace margelo::nitro::munimlocation { class HybridMunimLocationSpec; }
 // Forward declaration of `LocationBatchSource` to properly resolve imports.
@@ -60,6 +62,8 @@ namespace margelo::nitro::munimlocation { enum class ProviderPowerUsage; }
 namespace margelo::nitro::munimlocation { struct ProviderStatus; }
 
 // Forward declarations of Swift defined types
+// Forward declaration of `HybridMunimLocationButtonSpec_cxx` to properly resolve imports.
+namespace MunimLocation { class HybridMunimLocationButtonSpec_cxx; }
 // Forward declaration of `HybridMunimLocationSpec_cxx` to properly resolve imports.
 namespace MunimLocation { class HybridMunimLocationSpec_cxx; }
 
@@ -74,6 +78,7 @@ namespace MunimLocation { class HybridMunimLocationSpec_cxx; }
 #include "GnssInfo.hpp"
 #include "GnssSignalType.hpp"
 #include "Heading.hpp"
+#include "HybridMunimLocationButtonSpec.hpp"
 #include "HybridMunimLocationSpec.hpp"
 #include "Location.hpp"
 #include "LocationBatchSource.hpp"
@@ -1334,5 +1339,47 @@ namespace margelo::nitro::munimlocation::bridge::swift {
   inline Result_std__shared_ptr_Promise_LocationCapabilities___ create_Result_std__shared_ptr_Promise_LocationCapabilities___(const std::exception_ptr& error) noexcept {
     return Result<std::shared_ptr<Promise<LocationCapabilities>>>::withError(error);
   }
+  
+  // pragma MARK: std::optional<std::function<void(bool /* granted */)>>
+  /**
+   * Specialized version of `std::optional<std::function<void(bool / * granted * /)>>`.
+   */
+  using std__optional_std__function_void_bool____granted______ = std::optional<std::function<void(bool /* granted */)>>;
+  inline std::optional<std::function<void(bool /* granted */)>> create_std__optional_std__function_void_bool____granted______(const std::function<void(bool /* granted */)>& value) noexcept {
+    return std::optional<std::function<void(bool /* granted */)>>(value);
+  }
+  inline bool has_value_std__optional_std__function_void_bool____granted______(const std::optional<std::function<void(bool /* granted */)>>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::function<void(bool /* granted */)> get_std__optional_std__function_void_bool____granted______(const std::optional<std::function<void(bool /* granted */)>>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::optional<std::function<void(const std::string& /* message */)>>
+  /**
+   * Specialized version of `std::optional<std::function<void(const std::string& / * message * /)>>`.
+   */
+  using std__optional_std__function_void_const_std__string_____message______ = std::optional<std::function<void(const std::string& /* message */)>>;
+  inline std::optional<std::function<void(const std::string& /* message */)>> create_std__optional_std__function_void_const_std__string_____message______(const std::function<void(const std::string& /* message */)>& value) noexcept {
+    return std::optional<std::function<void(const std::string& /* message */)>>(value);
+  }
+  inline bool has_value_std__optional_std__function_void_const_std__string_____message______(const std::optional<std::function<void(const std::string& /* message */)>>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::function<void(const std::string& /* message */)> get_std__optional_std__function_void_const_std__string_____message______(const std::optional<std::function<void(const std::string& /* message */)>>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridMunimLocationButtonSpec>
+  /**
+   * Specialized version of `std::shared_ptr<HybridMunimLocationButtonSpec>`.
+   */
+  using std__shared_ptr_HybridMunimLocationButtonSpec_ = std::shared_ptr<HybridMunimLocationButtonSpec>;
+  std::shared_ptr<HybridMunimLocationButtonSpec> create_std__shared_ptr_HybridMunimLocationButtonSpec_(void* NON_NULL swiftUnsafePointer) noexcept;
+  void* NON_NULL get_std__shared_ptr_HybridMunimLocationButtonSpec_(std__shared_ptr_HybridMunimLocationButtonSpec_ cppType);
+  
+  // pragma MARK: std::weak_ptr<HybridMunimLocationButtonSpec>
+  using std__weak_ptr_HybridMunimLocationButtonSpec_ = std::weak_ptr<HybridMunimLocationButtonSpec>;
+  inline std__weak_ptr_HybridMunimLocationButtonSpec_ weakify_std__shared_ptr_HybridMunimLocationButtonSpec_(const std::shared_ptr<HybridMunimLocationButtonSpec>& strong) noexcept { return strong; }
 
 } // namespace margelo::nitro::munimlocation::bridge::swift

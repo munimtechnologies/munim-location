@@ -18,6 +18,10 @@
 #include "JHybridMunimLocationSpec.hpp"
 #include "JFunc_void_std__string_std__string.hpp"
 #include "JFunc_void_LocationBatchSource_double_std__vector_Location_.hpp"
+#include "JHybridMunimLocationButtonSpec.hpp"
+#include "JFunc_void_bool.hpp"
+#include "JFunc_void_std__string.hpp"
+#include "views/JHybridMunimLocationButtonStateUpdater.hpp"
 #include <NitroModules/DefaultConstructableObject.hpp>
 
 namespace margelo::nitro::munimlocation {
@@ -36,6 +40,14 @@ struct JHybridMunimLocationSpecImpl: public jni::JavaClass<JHybridMunimLocationS
     return javaPart->getJHybridMunimLocationSpec();
   }
 };
+struct JHybridMunimLocationButtonSpecImpl: public jni::JavaClass<JHybridMunimLocationButtonSpecImpl, JHybridMunimLocationButtonSpec::JavaPart> {
+  static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/munimlocation/HybridMunimLocationButton;";
+  static std::shared_ptr<JHybridMunimLocationButtonSpec> create() {
+    static const auto constructorFn = javaClassStatic()->getConstructor<JHybridMunimLocationButtonSpecImpl::javaobject()>();
+    jni::local_ref<JHybridMunimLocationButtonSpec::JavaPart> javaPart = javaClassStatic()->newObject(constructorFn);
+    return javaPart->getJHybridMunimLocationButtonSpec();
+  }
+};
 
 void registerAllNatives() {
   using namespace margelo::nitro;
@@ -45,12 +57,22 @@ void registerAllNatives() {
   margelo::nitro::munimlocation::JHybridMunimLocationSpec::CxxPart::registerNatives();
   margelo::nitro::munimlocation::JFunc_void_std__string_std__string_cxx::registerNatives();
   margelo::nitro::munimlocation::JFunc_void_LocationBatchSource_double_std__vector_Location__cxx::registerNatives();
+  margelo::nitro::munimlocation::JHybridMunimLocationButtonSpec::CxxPart::registerNatives();
+  margelo::nitro::munimlocation::JFunc_void_bool_cxx::registerNatives();
+  margelo::nitro::munimlocation::JFunc_void_std__string_cxx::registerNatives();
+  margelo::nitro::munimlocation::views::JHybridMunimLocationButtonStateUpdater::registerNatives();
 
   // Register Nitro Hybrid Objects
   HybridObjectRegistry::registerHybridObjectConstructor(
     "MunimLocation",
     []() -> std::shared_ptr<HybridObject> {
       return JHybridMunimLocationSpecImpl::create();
+    }
+  );
+  HybridObjectRegistry::registerHybridObjectConstructor(
+    "MunimLocationButton",
+    []() -> std::shared_ptr<HybridObject> {
+      return JHybridMunimLocationButtonSpecImpl::create();
     }
   );
 }

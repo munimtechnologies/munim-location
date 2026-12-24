@@ -19,4 +19,16 @@ public final class MunimLocationAutolinking {
       return __cxxWrapped.getCxxPart()
     }()
   }
+  
+  public static func createMunimLocationButton() -> bridge.std__shared_ptr_HybridMunimLocationButtonSpec_ {
+    let hybridObject = HybridMunimLocationButton()
+    return { () -> bridge.std__shared_ptr_HybridMunimLocationButtonSpec_ in
+      let __cxxWrapped = hybridObject.getCxxWrapper()
+      return __cxxWrapped.getCxxPart()
+    }()
+  }
+  
+  public static func isMunimLocationButtonRecyclable() -> Bool {
+    return HybridMunimLocationButton.self is any RecyclableView.Type
+  }
 }

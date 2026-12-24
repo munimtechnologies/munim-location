@@ -61,6 +61,7 @@ function ensureMetaData(application, name, value) {
  *   isAndroidBackgroundLocationEnabled?: boolean,
  *   isAndroidForegroundServiceEnabled?: boolean,
  *   isAndroidActivityRecognitionEnabled?: boolean,
+ *   isAndroidLocationButtonEnabled?: boolean,
  *   androidBootReceiver?: boolean,
  *   androidNotificationTitle?: string,
  *   androidNotificationText?: string,
@@ -161,6 +162,10 @@ function withMunimLocation(config, options = {}) {
         manifest,
         'com.google.android.gms.permission.ACTIVITY_RECOGNITION'
       );
+    }
+    if (options.isAndroidLocationButtonEnabled) {
+      // Android 17's system location button (LocationButton); install-time.
+      ensureAndroidPermission(manifest, 'android.permission.USE_LOCATION_BUTTON');
     }
     if (options.androidBootReceiver) {
       // The library manifest declares the boot receiver; it only fires once

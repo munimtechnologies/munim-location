@@ -22,6 +22,16 @@
         "language": "kotlin",
         "implementationClassName": "HybridMunimLocation"
       }
+    },
+    "MunimLocationButton": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMunimLocationButton"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridMunimLocationButton"
+      }
     }
   },
   "ignorePaths": [

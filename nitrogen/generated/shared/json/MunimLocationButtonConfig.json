@@ -1,0 +1,22 @@
+{
+  "uiViewClassName": "MunimLocationButton",
+  "supportsRawText": false,
+  "bubblingEventTypes": {},
+  "directEventTypes": {},
+  "validAttributes": {
+    "label": true,
+    "icon": true,
+    "backgroundColor": true,
+    "textColor": true,
+    "iconColor": true,
+    "strokeColor": true,
+    "strokeWidth": true,
+    "cornerRadius": true,
+    "pressedCornerRadius": true,
+    "fontSize": true,
+    "fallbackLabel": true,
+    "onPermissionResult": true,
+    "onError": true,
+    "hybridRef": true
+  }
+}
