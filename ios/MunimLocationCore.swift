@@ -54,7 +54,7 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
     private var dwellTimers: [String: DispatchWorkItem] = [:]
     private var expiryTimers: [String: DispatchWorkItem] = [:]
     private var stateWaiters: [String: [(GeofenceState) -> Void]] = [:]
-    private var headingWaiters: [(Heading) -> Void] = []
+    private var headingWaiters: [Int: (Heading) -> Void] = [:]
     private var headingRequestedByUser = false
     private var showsHeadingCalibration = true
     private var lastHeading: Heading?
@@ -390,11 +390,11 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
                 if options.maximumAgeMs > 0, let cached = self.authManager.location,
                    -cached.timestamp.timeIntervalSinceNow * 1000 <= options.maximumAgeMs,
                    cached.horizontalAccuracy >= 0,
-                   cached.horizontalAccuracy <= MunimLocationConvert.acceptableAccuracy(options.accuracy) {
+                   cached.horizontalAccuracy <= self.acceptableAccuracy(options.accuracy) {
                     completion(.success(MunimLocationConvert.location(cached)))
                     return
                 }
-                let request = OneShotRequest(options: options)
+                let request = OneShotRequest(options: options, target: self.acceptableAccuracy(options.accuracy))
                 let key = ObjectIdentifier(request)
                 self.oneShots[key] = request
                 request.start { result in
@@ -403,6 +403,15 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
                 }
             }
         }
+    }
+
+    /// With approximate location iOS only reports fixes a few kilometres
+    /// wide, so the first one is as good as it gets: waiting for a better one
+    /// would run every one-shot request into its timeout.
+    private func acceptableAccuracy(_ accuracy: LocationAccuracy) -> Double {
+        accuracyAuthorization == .reduced
+            ? .greatestFiniteMagnitude
+            : MunimLocationConvert.acceptableAccuracy(accuracy)
     }
 
     func lastKnownPosition(_ options: LastKnownPositionOptions, _ completion: @escaping (Location?) -> Void) {
@@ -1012,7 +1021,8 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
                 return
             }
             var finished = false
-            self.headingWaiters.append { heading in
+            let key = self.generateId()
+            self.headingWaiters[key] = { heading in
                 guard !finished else { return }
                 finished = true
                 completion(.success(heading))
@@ -1021,8 +1031,9 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0.5, timeoutMs / 1000)) {
                 guard !finished else { return }
                 finished = true
-                self.headingWaiters.removeAll()
-                if !self.headingRequestedByUser {
+                // Other callers keep waiting for their own timeout.
+                self.headingWaiters.removeValue(forKey: key)
+                if !self.headingRequestedByUser, self.headingWaiters.isEmpty {
                     self.headingManager.stopUpdatingHeading()
                 }
                 completion(.failure(MunimLocationError.timeout))
@@ -1329,7 +1340,7 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
         if !headingWaiters.isEmpty {
             let waiters = headingWaiters
             headingWaiters.removeAll()
-            waiters.forEach { $0(heading) }
+            waiters.values.forEach { $0(heading) }
             if !headingRequestedByUser {
                 headingManager.stopUpdatingHeading()
             }
@@ -1730,13 +1741,16 @@ final class LocationBatcher {
 
 private final class OneShotRequest: NSObject, CLLocationManagerDelegate {
     private let options: CurrentPositionOptions
+    /// Resolves early once a fix is at least this accurate (metres).
+    private let target: Double
     private let manager = CLLocationManager()
     private var best: CLLocation?
     private var completion: ((Result<Location, Error>) -> Void)?
     private let startedAt = Date()
 
-    init(options: CurrentPositionOptions) {
+    init(options: CurrentPositionOptions, target: Double) {
         self.options = options
+        self.target = target
         super.init()
     }
 
@@ -1765,7 +1779,6 @@ private final class OneShotRequest: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        let target = MunimLocationConvert.acceptableAccuracy(options.accuracy)
         let maxAge = max(options.maximumAgeMs / 1000, 2)
         for location in locations where location.horizontalAccuracy >= 0 {
             // Ignore stale cached fixes the manager replays at start.
