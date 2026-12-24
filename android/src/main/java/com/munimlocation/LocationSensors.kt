@@ -74,8 +74,9 @@ object LocationSensors {
       return
     }
     val done = AtomicBoolean(false)
+    val waiter: (Heading) -> Unit = { heading -> if (done.compareAndSet(false, true)) resolve(heading) }
     synchronized(lock) {
-      waiters.add { heading -> if (done.compareAndSet(false, true)) resolve(heading) }
+      waiters.add(waiter)
       ensureRunning(
         context,
         headingOptions ?: HeadingOptions(0.0, HeadingOrientation.PORTRAIT, true, true, 100.0)
@@ -84,8 +85,9 @@ object LocationSensors {
     LocationEngine.handler.postDelayed({
       if (done.compareAndSet(false, true)) {
         synchronized(lock) {
-          waiters.clear()
-          if (!userRequested) stopListening(context)
+          // Other callers keep waiting for their own timeout.
+          waiters.remove(waiter)
+          if (!userRequested && waiters.isEmpty()) stopListening(context)
         }
         reject(LocationException("E_LOCATION_TIMEOUT", "Timed out waiting for a heading"))
       }
