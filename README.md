@@ -988,7 +988,7 @@ Needs fine location and keeps a GPS request open while running (GNSS callbacks o
 
 #### `reverseGeocode({ latitude, longitude }, options?)`
 
-**Options:** `locale` (BCP-47, default device locale), `maxResults` (default `5`), `provider` (iOS: `auto` = MapKit on iOS 26+ and `CLGeocoder` before, `clgeocoder`, `mapkit`), and for `geocode()` `region` (`{ latitude, longitude, radius }` in metres: iOS prefers results there, Android returns only those).
+**Options:** `locale` (BCP-47, default device locale), `maxResults` (default `5`), `provider` (iOS: `auto` = MapKit on iOS 26+ and `CLGeocoder` before or when `region` is set, `clgeocoder`, `mapkit`), and for `geocode()` `region` (`{ latitude, longitude, radius }` in metres: iOS prefers results there, Android returns only those; MapKit's own geocoder ignores it, so don't combine it with `provider: 'mapkit'`).
 
 **Returns:** `Promise<Address[]>` — `{ latitude?, longitude?, name?, streetNumber?, street?, subLocality?, locality?, subAdministrativeArea?, administrativeArea?, postalCode?, country?, isoCountryCode?, timeZone?, formattedAddress?, shortAddress?, areasOfInterest?, inlandWater?, ocean?, phone?, url? }`. No results resolve to an empty array.
 
