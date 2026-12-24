@@ -20,8 +20,12 @@ namespace margelo::nitro::munimlocation { struct BackgroundStatus; }
 namespace margelo::nitro::munimlocation { struct GeofenceRegion; }
 // Forward declaration of `GeofenceState` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class GeofenceState; }
+// Forward declaration of `GnssCapability` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class GnssCapability; }
 // Forward declaration of `GnssInfo` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct GnssInfo; }
+// Forward declaration of `GnssSignalType` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct GnssSignalType; }
 // Forward declaration of `Heading` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct Heading; }
 // Forward declaration of `HybridMunimLocationSpec` to properly resolve imports.
@@ -42,8 +46,16 @@ namespace margelo::nitro::munimlocation { struct MotionActivity; }
 namespace margelo::nitro::munimlocation { enum class MotionConfidence; }
 // Forward declaration of `MotionPermission` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class MotionPermission; }
+// Forward declaration of `MslAltitude` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct MslAltitude; }
 // Forward declaration of `PermissionStatus` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct PermissionStatus; }
+// Forward declaration of `ProviderAccuracy` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class ProviderAccuracy; }
+// Forward declaration of `ProviderDetails` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct ProviderDetails; }
+// Forward declaration of `ProviderPowerUsage` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class ProviderPowerUsage; }
 // Forward declaration of `ProviderStatus` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct ProviderStatus; }
 
@@ -58,7 +70,9 @@ namespace MunimLocation { class HybridMunimLocationSpec_cxx; }
 #include "BackgroundStatus.hpp"
 #include "GeofenceRegion.hpp"
 #include "GeofenceState.hpp"
+#include "GnssCapability.hpp"
 #include "GnssInfo.hpp"
+#include "GnssSignalType.hpp"
 #include "Heading.hpp"
 #include "HybridMunimLocationSpec.hpp"
 #include "Location.hpp"
@@ -69,7 +83,11 @@ namespace MunimLocation { class HybridMunimLocationSpec_cxx; }
 #include "MotionActivityType.hpp"
 #include "MotionConfidence.hpp"
 #include "MotionPermission.hpp"
+#include "MslAltitude.hpp"
 #include "PermissionStatus.hpp"
+#include "ProviderAccuracy.hpp"
+#include "ProviderDetails.hpp"
+#include "ProviderPowerUsage.hpp"
 #include "ProviderStatus.hpp"
 #include <NitroModules/Promise.hpp>
 #include <NitroModules/PromiseHolder.hpp>
@@ -390,6 +408,51 @@ namespace margelo::nitro::munimlocation::bridge::swift {
     return Func_void_ProviderStatus_Wrapper(std::move(value));
   }
   
+  // pragma MARK: std::vector<ProviderDetails>
+  /**
+   * Specialized version of `std::vector<ProviderDetails>`.
+   */
+  using std__vector_ProviderDetails_ = std::vector<ProviderDetails>;
+  inline std::vector<ProviderDetails> create_std__vector_ProviderDetails_(size_t size) noexcept {
+    std::vector<ProviderDetails> vector;
+    vector.reserve(size);
+    return vector;
+  }
+  
+  // pragma MARK: std::shared_ptr<Promise<std::vector<ProviderDetails>>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<std::vector<ProviderDetails>>>`.
+   */
+  using std__shared_ptr_Promise_std__vector_ProviderDetails___ = std::shared_ptr<Promise<std::vector<ProviderDetails>>>;
+  inline std::shared_ptr<Promise<std::vector<ProviderDetails>>> create_std__shared_ptr_Promise_std__vector_ProviderDetails___() noexcept {
+    return Promise<std::vector<ProviderDetails>>::create();
+  }
+  inline PromiseHolder<std::vector<ProviderDetails>> wrap_std__shared_ptr_Promise_std__vector_ProviderDetails___(std::shared_ptr<Promise<std::vector<ProviderDetails>>> promise) noexcept {
+    return PromiseHolder<std::vector<ProviderDetails>>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const std::vector<ProviderDetails>& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const std::vector<ProviderDetails>&)>`.
+   */
+  using Func_void_std__vector_ProviderDetails_ = std::function<void(const std::vector<ProviderDetails>& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const std::vector<ProviderDetails>& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_std__vector_ProviderDetails__Wrapper final {
+  public:
+    explicit Func_void_std__vector_ProviderDetails__Wrapper(std::function<void(const std::vector<ProviderDetails>& /* result */)>&& func): _function(std::make_unique<std::function<void(const std::vector<ProviderDetails>& /* result */)>>(std::move(func))) {}
+    inline void call(std::vector<ProviderDetails> result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const std::vector<ProviderDetails>& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_std__vector_ProviderDetails_ create_Func_void_std__vector_ProviderDetails_(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_std__vector_ProviderDetails__Wrapper wrap_Func_void_std__vector_ProviderDetails_(Func_void_std__vector_ProviderDetails_ value) noexcept {
+    return Func_void_std__vector_ProviderDetails__Wrapper(std::move(value));
+  }
+  
   // pragma MARK: std::shared_ptr<Promise<LocationSettingsResult>>
   /**
    * Specialized version of `std::shared_ptr<Promise<LocationSettingsResult>>`.
@@ -586,6 +649,32 @@ namespace margelo::nitro::munimlocation::bridge::swift {
     return Func_void_GeofenceState_Wrapper(std::move(value));
   }
   
+  // pragma MARK: std::vector<double>
+  /**
+   * Specialized version of `std::vector<double>`.
+   */
+  using std__vector_double_ = std::vector<double>;
+  inline std::vector<double> create_std__vector_double_(size_t size) noexcept {
+    std::vector<double> vector;
+    vector.reserve(size);
+    return vector;
+  }
+  
+  // pragma MARK: std::optional<std::vector<double>>
+  /**
+   * Specialized version of `std::optional<std::vector<double>>`.
+   */
+  using std__optional_std__vector_double__ = std::optional<std::vector<double>>;
+  inline std::optional<std::vector<double>> create_std__optional_std__vector_double__(const std::vector<double>& value) noexcept {
+    return std::optional<std::vector<double>>(value);
+  }
+  inline bool has_value_std__optional_std__vector_double__(const std::optional<std::vector<double>>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::vector<double> get_std__optional_std__vector_double__(const std::optional<std::vector<double>>& optional) noexcept {
+    return optional.value();
+  }
+  
   // pragma MARK: std::shared_ptr<Promise<Heading>>
   /**
    * Specialized version of `std::shared_ptr<Promise<Heading>>`.
@@ -618,6 +707,40 @@ namespace margelo::nitro::munimlocation::bridge::swift {
   Func_void_Heading create_Func_void_Heading(void* NON_NULL swiftClosureWrapper) noexcept;
   inline Func_void_Heading_Wrapper wrap_Func_void_Heading(Func_void_Heading value) noexcept {
     return Func_void_Heading_Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::shared_ptr<Promise<MslAltitude>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<MslAltitude>>`.
+   */
+  using std__shared_ptr_Promise_MslAltitude__ = std::shared_ptr<Promise<MslAltitude>>;
+  inline std::shared_ptr<Promise<MslAltitude>> create_std__shared_ptr_Promise_MslAltitude__() noexcept {
+    return Promise<MslAltitude>::create();
+  }
+  inline PromiseHolder<MslAltitude> wrap_std__shared_ptr_Promise_MslAltitude__(std::shared_ptr<Promise<MslAltitude>> promise) noexcept {
+    return PromiseHolder<MslAltitude>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const MslAltitude& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const MslAltitude&)>`.
+   */
+  using Func_void_MslAltitude = std::function<void(const MslAltitude& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const MslAltitude& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_MslAltitude_Wrapper final {
+  public:
+    explicit Func_void_MslAltitude_Wrapper(std::function<void(const MslAltitude& /* result */)>&& func): _function(std::make_unique<std::function<void(const MslAltitude& /* result */)>>(std::move(func))) {}
+    inline void call(MslAltitude result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const MslAltitude& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_MslAltitude create_Func_void_MslAltitude(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_MslAltitude_Wrapper wrap_Func_void_MslAltitude(Func_void_MslAltitude value) noexcept {
+    return Func_void_MslAltitude_Wrapper(std::move(value));
   }
   
   // pragma MARK: std::shared_ptr<Promise<MotionPermission>>
@@ -701,6 +824,107 @@ namespace margelo::nitro::munimlocation::bridge::swift {
   Func_void_std__optional_MotionActivity_ create_Func_void_std__optional_MotionActivity_(void* NON_NULL swiftClosureWrapper) noexcept;
   inline Func_void_std__optional_MotionActivity__Wrapper wrap_Func_void_std__optional_MotionActivity_(Func_void_std__optional_MotionActivity_ value) noexcept {
     return Func_void_std__optional_MotionActivity__Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::shared_ptr<Promise<MotionActivity>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<MotionActivity>>`.
+   */
+  using std__shared_ptr_Promise_MotionActivity__ = std::shared_ptr<Promise<MotionActivity>>;
+  inline std::shared_ptr<Promise<MotionActivity>> create_std__shared_ptr_Promise_MotionActivity__() noexcept {
+    return Promise<MotionActivity>::create();
+  }
+  inline PromiseHolder<MotionActivity> wrap_std__shared_ptr_Promise_MotionActivity__(std::shared_ptr<Promise<MotionActivity>> promise) noexcept {
+    return PromiseHolder<MotionActivity>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const MotionActivity& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const MotionActivity&)>`.
+   */
+  using Func_void_MotionActivity = std::function<void(const MotionActivity& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const MotionActivity& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_MotionActivity_Wrapper final {
+  public:
+    explicit Func_void_MotionActivity_Wrapper(std::function<void(const MotionActivity& /* result */)>&& func): _function(std::make_unique<std::function<void(const MotionActivity& /* result */)>>(std::move(func))) {}
+    inline void call(MotionActivity result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const MotionActivity& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_MotionActivity create_Func_void_MotionActivity(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_MotionActivity_Wrapper wrap_Func_void_MotionActivity(Func_void_MotionActivity value) noexcept {
+    return Func_void_MotionActivity_Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::vector<MotionActivity>
+  /**
+   * Specialized version of `std::vector<MotionActivity>`.
+   */
+  using std__vector_MotionActivity_ = std::vector<MotionActivity>;
+  inline std::vector<MotionActivity> create_std__vector_MotionActivity_(size_t size) noexcept {
+    std::vector<MotionActivity> vector;
+    vector.reserve(size);
+    return vector;
+  }
+  
+  // pragma MARK: std::shared_ptr<Promise<std::vector<MotionActivity>>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<std::vector<MotionActivity>>>`.
+   */
+  using std__shared_ptr_Promise_std__vector_MotionActivity___ = std::shared_ptr<Promise<std::vector<MotionActivity>>>;
+  inline std::shared_ptr<Promise<std::vector<MotionActivity>>> create_std__shared_ptr_Promise_std__vector_MotionActivity___() noexcept {
+    return Promise<std::vector<MotionActivity>>::create();
+  }
+  inline PromiseHolder<std::vector<MotionActivity>> wrap_std__shared_ptr_Promise_std__vector_MotionActivity___(std::shared_ptr<Promise<std::vector<MotionActivity>>> promise) noexcept {
+    return PromiseHolder<std::vector<MotionActivity>>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const std::vector<MotionActivity>& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const std::vector<MotionActivity>&)>`.
+   */
+  using Func_void_std__vector_MotionActivity_ = std::function<void(const std::vector<MotionActivity>& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const std::vector<MotionActivity>& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_std__vector_MotionActivity__Wrapper final {
+  public:
+    explicit Func_void_std__vector_MotionActivity__Wrapper(std::function<void(const std::vector<MotionActivity>& /* result */)>&& func): _function(std::make_unique<std::function<void(const std::vector<MotionActivity>& /* result */)>>(std::move(func))) {}
+    inline void call(std::vector<MotionActivity> result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const std::vector<MotionActivity>& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_std__vector_MotionActivity_ create_Func_void_std__vector_MotionActivity_(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_std__vector_MotionActivity__Wrapper wrap_Func_void_std__vector_MotionActivity_(Func_void_std__vector_MotionActivity_ value) noexcept {
+    return Func_void_std__vector_MotionActivity__Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::vector<GnssCapability>
+  /**
+   * Specialized version of `std::vector<GnssCapability>`.
+   */
+  using std__vector_GnssCapability_ = std::vector<GnssCapability>;
+  inline std::vector<GnssCapability> create_std__vector_GnssCapability_(size_t size) noexcept {
+    std::vector<GnssCapability> vector;
+    vector.reserve(size);
+    return vector;
+  }
+  
+  // pragma MARK: std::vector<GnssSignalType>
+  /**
+   * Specialized version of `std::vector<GnssSignalType>`.
+   */
+  using std__vector_GnssSignalType_ = std::vector<GnssSignalType>;
+  inline std::vector<GnssSignalType> create_std__vector_GnssSignalType_(size_t size) noexcept {
+    std::vector<GnssSignalType> vector;
+    vector.reserve(size);
+    return vector;
   }
   
   // pragma MARK: std::shared_ptr<Promise<GnssInfo>>
@@ -949,6 +1173,15 @@ namespace margelo::nitro::munimlocation::bridge::swift {
     return Result<std::shared_ptr<Promise<ProviderStatus>>>::withError(error);
   }
   
+  // pragma MARK: Result<std::shared_ptr<Promise<std::vector<ProviderDetails>>>>
+  using Result_std__shared_ptr_Promise_std__vector_ProviderDetails____ = Result<std::shared_ptr<Promise<std::vector<ProviderDetails>>>>;
+  inline Result_std__shared_ptr_Promise_std__vector_ProviderDetails____ create_Result_std__shared_ptr_Promise_std__vector_ProviderDetails____(const std::shared_ptr<Promise<std::vector<ProviderDetails>>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<std::vector<ProviderDetails>>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_std__vector_ProviderDetails____ create_Result_std__shared_ptr_Promise_std__vector_ProviderDetails____(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<std::vector<ProviderDetails>>>>::withError(error);
+  }
+  
   // pragma MARK: Result<std::shared_ptr<Promise<LocationSettingsResult>>>
   using Result_std__shared_ptr_Promise_LocationSettingsResult___ = Result<std::shared_ptr<Promise<LocationSettingsResult>>>;
   inline Result_std__shared_ptr_Promise_LocationSettingsResult___ create_Result_std__shared_ptr_Promise_LocationSettingsResult___(const std::shared_ptr<Promise<LocationSettingsResult>>& value) noexcept {
@@ -1021,6 +1254,15 @@ namespace margelo::nitro::munimlocation::bridge::swift {
     return Result<std::shared_ptr<Promise<Heading>>>::withError(error);
   }
   
+  // pragma MARK: Result<std::shared_ptr<Promise<MslAltitude>>>
+  using Result_std__shared_ptr_Promise_MslAltitude___ = Result<std::shared_ptr<Promise<MslAltitude>>>;
+  inline Result_std__shared_ptr_Promise_MslAltitude___ create_Result_std__shared_ptr_Promise_MslAltitude___(const std::shared_ptr<Promise<MslAltitude>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<MslAltitude>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_MslAltitude___ create_Result_std__shared_ptr_Promise_MslAltitude___(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<MslAltitude>>>::withError(error);
+  }
+  
   // pragma MARK: Result<std::shared_ptr<Promise<MotionPermission>>>
   using Result_std__shared_ptr_Promise_MotionPermission___ = Result<std::shared_ptr<Promise<MotionPermission>>>;
   inline Result_std__shared_ptr_Promise_MotionPermission___ create_Result_std__shared_ptr_Promise_MotionPermission___(const std::shared_ptr<Promise<MotionPermission>>& value) noexcept {
@@ -1037,6 +1279,24 @@ namespace margelo::nitro::munimlocation::bridge::swift {
   }
   inline Result_std__shared_ptr_Promise_std__optional_MotionActivity____ create_Result_std__shared_ptr_Promise_std__optional_MotionActivity____(const std::exception_ptr& error) noexcept {
     return Result<std::shared_ptr<Promise<std::optional<MotionActivity>>>>::withError(error);
+  }
+  
+  // pragma MARK: Result<std::shared_ptr<Promise<MotionActivity>>>
+  using Result_std__shared_ptr_Promise_MotionActivity___ = Result<std::shared_ptr<Promise<MotionActivity>>>;
+  inline Result_std__shared_ptr_Promise_MotionActivity___ create_Result_std__shared_ptr_Promise_MotionActivity___(const std::shared_ptr<Promise<MotionActivity>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<MotionActivity>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_MotionActivity___ create_Result_std__shared_ptr_Promise_MotionActivity___(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<MotionActivity>>>::withError(error);
+  }
+  
+  // pragma MARK: Result<std::shared_ptr<Promise<std::vector<MotionActivity>>>>
+  using Result_std__shared_ptr_Promise_std__vector_MotionActivity____ = Result<std::shared_ptr<Promise<std::vector<MotionActivity>>>>;
+  inline Result_std__shared_ptr_Promise_std__vector_MotionActivity____ create_Result_std__shared_ptr_Promise_std__vector_MotionActivity____(const std::shared_ptr<Promise<std::vector<MotionActivity>>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<std::vector<MotionActivity>>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_std__vector_MotionActivity____ create_Result_std__shared_ptr_Promise_std__vector_MotionActivity____(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<std::vector<MotionActivity>>>>::withError(error);
   }
   
   // pragma MARK: Result<std::shared_ptr<Promise<GnssInfo>>>

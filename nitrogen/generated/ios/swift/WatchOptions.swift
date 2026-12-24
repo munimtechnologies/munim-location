@@ -18,8 +18,8 @@ public extension WatchOptions {
   /**
    * Create a new instance of `WatchOptions`.
    */
-  init(accuracy: LocationAccuracy, priority: LocationPriority, distanceFilter: Double, intervalMs: Double, fastestIntervalMs: Double, maxUpdateDelayMs: Double, minUpdateAgeMs: Double, maxUpdates: Double, waitForAccurateLocation: Bool, granularity: LocationGranularity, activityType: ActivityType, pausesLocationUpdatesAutomatically: Bool, useLiveUpdates: Bool, allowsBackgroundLocationUpdates: Bool, showsBackgroundLocationIndicator: Bool, batchSize: Double, batchIntervalMs: Double, pauseWhenStationary: Bool) {
-    self.init(accuracy, priority, distanceFilter, intervalMs, fastestIntervalMs, maxUpdateDelayMs, minUpdateAgeMs, maxUpdates, waitForAccurateLocation, granularity, activityType, pausesLocationUpdatesAutomatically, useLiveUpdates, allowsBackgroundLocationUpdates, showsBackgroundLocationIndicator, batchSize, batchIntervalMs, pauseWhenStationary)
+  init(accuracy: LocationAccuracy, priority: LocationPriority, distanceFilter: Double, intervalMs: Double, fastestIntervalMs: Double, maxUpdateDelayMs: Double, minUpdateAgeMs: Double, maxUpdates: Double, waitForAccurateLocation: Bool, granularity: LocationGranularity, activityType: ActivityType, pausesLocationUpdatesAutomatically: Bool, useLiveUpdates: Bool, allowsBackgroundLocationUpdates: Bool, showsBackgroundLocationIndicator: Bool, batchSize: Double, batchIntervalMs: Double, batchDistance: Double, provider: LocationProviderChoice, pauseWhenStationary: Bool) {
+    self.init(accuracy, priority, distanceFilter, intervalMs, fastestIntervalMs, maxUpdateDelayMs, minUpdateAgeMs, maxUpdates, waitForAccurateLocation, granularity, activityType, pausesLocationUpdatesAutomatically, useLiveUpdates, allowsBackgroundLocationUpdates, showsBackgroundLocationIndicator, batchSize, batchIntervalMs, batchDistance, provider, pauseWhenStationary)
   }
 
   @inline(__always)
@@ -105,6 +105,16 @@ public extension WatchOptions {
   @inline(__always)
   var batchIntervalMs: Double {
     return self.__batchIntervalMs
+  }
+  
+  @inline(__always)
+  var batchDistance: Double {
+    return self.__batchDistance
+  }
+  
+  @inline(__always)
+  var provider: LocationProviderChoice {
+    return self.__provider
   }
   
   @inline(__always)

@@ -13,9 +13,11 @@
 #include "JLocationAccuracy.hpp"
 #include "JLocationGranularity.hpp"
 #include "JLocationPriority.hpp"
+#include "JLocationProviderChoice.hpp"
 #include "LocationAccuracy.hpp"
 #include "LocationGranularity.hpp"
 #include "LocationPriority.hpp"
+#include "LocationProviderChoice.hpp"
 
 namespace margelo::nitro::munimlocation {
 
@@ -48,13 +50,16 @@ namespace margelo::nitro::munimlocation {
       jni::local_ref<JLocationGranularity> granularity = this->getFieldValue(fieldGranularity);
       static const auto fieldDurationMs = clazz->getField<double>("durationMs");
       double durationMs = this->getFieldValue(fieldDurationMs);
+      static const auto fieldProvider = clazz->getField<JLocationProviderChoice>("provider");
+      jni::local_ref<JLocationProviderChoice> provider = this->getFieldValue(fieldProvider);
       return CurrentPositionOptions(
         accuracy->toCpp(),
         priority->toCpp(),
         timeoutMs,
         maximumAgeMs,
         granularity->toCpp(),
-        durationMs
+        durationMs,
+        provider->toCpp()
       );
     }
 
@@ -64,7 +69,7 @@ namespace margelo::nitro::munimlocation {
      */
     [[maybe_unused]]
     static jni::local_ref<JCurrentPositionOptions::javaobject> fromCpp(const CurrentPositionOptions& value) {
-      using JSignature = JCurrentPositionOptions(jni::alias_ref<JLocationAccuracy>, jni::alias_ref<JLocationPriority>, double, double, jni::alias_ref<JLocationGranularity>, double);
+      using JSignature = JCurrentPositionOptions(jni::alias_ref<JLocationAccuracy>, jni::alias_ref<JLocationPriority>, double, double, jni::alias_ref<JLocationGranularity>, double, jni::alias_ref<JLocationProviderChoice>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -74,7 +79,8 @@ namespace margelo::nitro::munimlocation {
         value.timeoutMs,
         value.maximumAgeMs,
         JLocationGranularity::fromCpp(value.granularity),
-        value.durationMs
+        value.durationMs,
+        JLocationProviderChoice::fromCpp(value.provider)
       );
     }
   };

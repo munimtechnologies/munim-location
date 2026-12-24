@@ -41,7 +41,8 @@ object LocationJson {
       latitude = location.latitude,
       longitude = location.longitude,
       altitude = if (location.hasAltitude()) location.altitude else null,
-      ellipsoidalAltitude = null,
+      // Android's altitude is relative to the WGS84 ellipsoid.
+      ellipsoidalAltitude = if (location.hasAltitude()) location.altitude else null,
       mslAltitude = mslAltitude,
       mslAltitudeAccuracy = mslAccuracy,
       horizontalAccuracy = if (location.hasAccuracy()) location.accuracy.toDouble() else -1.0,
@@ -66,6 +67,7 @@ object LocationJson {
     "latitude" to location.latitude,
     "longitude" to location.longitude,
     "altitude" to location.altitude,
+    "ellipsoidalAltitude" to location.ellipsoidalAltitude,
     "mslAltitude" to location.mslAltitude,
     "mslAltitudeAccuracy" to location.mslAltitudeAccuracy,
     "horizontalAccuracy" to location.horizontalAccuracy,
@@ -91,6 +93,8 @@ object LocationJson {
     "magneticHeading" to heading.magneticHeading,
     "trueHeading" to heading.trueHeading,
     "headingAccuracy" to heading.headingAccuracy,
+    "conservativeHeadingAccuracy" to heading.conservativeHeadingAccuracy,
+    "attitude" to heading.attitude?.toList(),
     "timestamp" to heading.timestamp,
     "source" to heading.source
   )
@@ -106,6 +110,7 @@ object LocationJson {
     .put("loiteringDelayMs", region.loiteringDelayMs)
     .put("expirationMs", region.expirationMs)
     .put("notifyOnStartIfInside", region.notifyOnStartIfInside)
+    .put("notificationResponsivenessMs", region.notificationResponsivenessMs)
 
   fun geofence(json: JSONObject): GeofenceRegion = GeofenceRegion(
     identifier = json.getString("identifier"),
@@ -117,7 +122,8 @@ object LocationJson {
     notifyOnDwell = json.optBoolean("notifyOnDwell", false),
     loiteringDelayMs = json.optDouble("loiteringDelayMs", 0.0),
     expirationMs = json.optDouble("expirationMs", 0.0),
-    notifyOnStartIfInside = json.optBoolean("notifyOnStartIfInside", false)
+    notifyOnStartIfInside = json.optBoolean("notifyOnStartIfInside", false),
+    notificationResponsivenessMs = json.optDouble("notificationResponsivenessMs", 0.0)
   )
 
   fun toJson(value: Map<String, Any?>): JSONObject {

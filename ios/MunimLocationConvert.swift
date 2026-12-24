@@ -62,8 +62,9 @@ enum MunimLocationConvert {
             longitude: location.coordinate.longitude,
             altitude: verticalValid ? location.altitude : nil,
             ellipsoidalAltitude: verticalValid ? ellipsoidal : nil,
-            mslAltitude: nil,
-            mslAltitudeAccuracy: nil,
+            // Core Location's `altitude` is relative to mean sea level.
+            mslAltitude: verticalValid ? location.altitude : nil,
+            mslAltitudeAccuracy: verticalValid ? location.verticalAccuracy : nil,
             horizontalAccuracy: location.horizontalAccuracy,
             verticalAccuracy: verticalValid ? location.verticalAccuracy : nil,
             speed: speedValid ? location.speed : nil,
@@ -92,6 +93,8 @@ enum MunimLocationConvert {
         ]
         result["altitude"] = location.altitude
         result["ellipsoidalAltitude"] = location.ellipsoidalAltitude
+        result["mslAltitude"] = location.mslAltitude
+        result["mslAltitudeAccuracy"] = location.mslAltitudeAccuracy
         result["verticalAccuracy"] = location.verticalAccuracy
         result["speed"] = location.speed
         result["speedAccuracy"] = location.speedAccuracy
@@ -177,6 +180,8 @@ enum MunimLocationConvert {
         case .landscaperight: return .landscapeRight
         case .faceup: return .faceUp
         case .facedown: return .faceDown
+        // Resolved by MunimLocationCore.followInterfaceOrientation().
+        case .interface: return .portrait
         }
     }
 
@@ -199,6 +204,8 @@ enum MunimLocationConvert {
             x: heading.x,
             y: heading.y,
             z: heading.z,
+            conservativeHeadingAccuracy: nil,
+            attitude: nil,
             timestamp: millis(heading.timestamp),
             source: "corelocation"
         )
@@ -230,6 +237,7 @@ enum MunimLocationConvert {
             "loiteringDelayMs": region.loiteringDelayMs,
             "expirationMs": region.expirationMs,
             "notifyOnStartIfInside": region.notifyOnStartIfInside,
+            "notificationResponsivenessMs": region.notificationResponsivenessMs,
         ]
     }
 
@@ -250,7 +258,8 @@ enum MunimLocationConvert {
             notifyOnDwell: dict["notifyOnDwell"] as? Bool ?? false,
             loiteringDelayMs: dict["loiteringDelayMs"] as? Double ?? 0,
             expirationMs: dict["expirationMs"] as? Double ?? 0,
-            notifyOnStartIfInside: dict["notifyOnStartIfInside"] as? Bool ?? false
+            notifyOnStartIfInside: dict["notifyOnStartIfInside"] as? Bool ?? false,
+            notificationResponsivenessMs: dict["notificationResponsivenessMs"] as? Double ?? 0
         )
     }
 

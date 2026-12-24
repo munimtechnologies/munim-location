@@ -122,6 +122,11 @@ final class HybridMunimLocation: HybridMunimLocationSpec {
         }
     }
 
+    func getProviderDetails() throws -> Promise<[ProviderDetails]> {
+        // Core Location does not say which hardware it uses.
+        Promise.resolved(withResult: [])
+    }
+
     func checkLocationSettings(priority: LocationPriority, needBle: Bool) throws -> Promise<LocationSettingsResult> {
         Self.resolved { completion in
             core.permissionStatus { status in
@@ -293,6 +298,15 @@ final class HybridMunimLocation: HybridMunimLocationSpec {
         core.stopAltitude()
     }
 
+    func getMslAltitude(
+        latitude: Double,
+        longitude: Double,
+        ellipsoidalAltitude: Double,
+        verticalAccuracy: Double
+    ) throws -> Promise<MslAltitude> {
+        Self.unsupported("Altitude conversion (iOS fixes carry `mslAltitude` and `ellipsoidalAltitude` already)")
+    }
+
     // MARK: - Motion activity
 
     func getMotionPermission() throws -> Promise<MotionPermission> {
@@ -315,6 +329,14 @@ final class HybridMunimLocation: HybridMunimLocationSpec {
         Self.resolved { core.lastMotionActivity($0) }
     }
 
+    func getCurrentMotionActivity(timeoutMs: Double) throws -> Promise<MotionActivity> {
+        Self.promise { core.currentMotionActivity(timeoutMs: timeoutMs, $0) }
+    }
+
+    func getMotionActivityHistory(fromMs: Double, toMs: Double) throws -> Promise<[MotionActivity]> {
+        Self.promise { core.motionActivityHistory(from: fromMs, to: toMs, $0) }
+    }
+
     // MARK: - GNSS (Android only)
 
     func getGnssInfo() throws -> Promise<GnssInfo> {
@@ -329,7 +351,9 @@ final class HybridMunimLocation: HybridMunimLocationSpec {
             hasMeasurementCorrections: false,
             hasLowPowerMode: false,
             hasSatellitePvt: false,
-            hasAccumulatedDeltaRange: false
+            hasAccumulatedDeltaRange: false,
+            capabilities: [],
+            signalTypes: []
         ))
     }
 

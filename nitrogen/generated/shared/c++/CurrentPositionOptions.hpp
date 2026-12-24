@@ -34,10 +34,13 @@ namespace margelo::nitro::munimlocation { enum class LocationAccuracy; }
 namespace margelo::nitro::munimlocation { enum class LocationPriority; }
 // Forward declaration of `LocationGranularity` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class LocationGranularity; }
+// Forward declaration of `LocationProviderChoice` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class LocationProviderChoice; }
 
 #include "LocationAccuracy.hpp"
 #include "LocationPriority.hpp"
 #include "LocationGranularity.hpp"
+#include "LocationProviderChoice.hpp"
 
 namespace margelo::nitro::munimlocation {
 
@@ -52,10 +55,11 @@ namespace margelo::nitro::munimlocation {
     double maximumAgeMs     SWIFT_PRIVATE;
     LocationGranularity granularity     SWIFT_PRIVATE;
     double durationMs     SWIFT_PRIVATE;
+    LocationProviderChoice provider     SWIFT_PRIVATE;
 
   public:
     CurrentPositionOptions() = default;
-    explicit CurrentPositionOptions(LocationAccuracy accuracy, LocationPriority priority, double timeoutMs, double maximumAgeMs, LocationGranularity granularity, double durationMs): accuracy(accuracy), priority(priority), timeoutMs(timeoutMs), maximumAgeMs(maximumAgeMs), granularity(granularity), durationMs(durationMs) {}
+    explicit CurrentPositionOptions(LocationAccuracy accuracy, LocationPriority priority, double timeoutMs, double maximumAgeMs, LocationGranularity granularity, double durationMs, LocationProviderChoice provider): accuracy(accuracy), priority(priority), timeoutMs(timeoutMs), maximumAgeMs(maximumAgeMs), granularity(granularity), durationMs(durationMs), provider(provider) {}
 
   public:
     friend bool operator==(const CurrentPositionOptions& lhs, const CurrentPositionOptions& rhs) = default;
@@ -76,7 +80,8 @@ namespace margelo::nitro {
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "timeoutMs"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "maximumAgeMs"))),
         JSIConverter<margelo::nitro::munimlocation::LocationGranularity>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "granularity"))),
-        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "durationMs")))
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "durationMs"))),
+        JSIConverter<margelo::nitro::munimlocation::LocationProviderChoice>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "provider")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::munimlocation::CurrentPositionOptions& arg) {
@@ -87,6 +92,7 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "maximumAgeMs"), JSIConverter<double>::toJSI(runtime, arg.maximumAgeMs));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "granularity"), JSIConverter<margelo::nitro::munimlocation::LocationGranularity>::toJSI(runtime, arg.granularity));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "durationMs"), JSIConverter<double>::toJSI(runtime, arg.durationMs));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "provider"), JSIConverter<margelo::nitro::munimlocation::LocationProviderChoice>::toJSI(runtime, arg.provider));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -103,6 +109,7 @@ namespace margelo::nitro {
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "maximumAgeMs")))) return false;
       if (!JSIConverter<margelo::nitro::munimlocation::LocationGranularity>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "granularity")))) return false;
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "durationMs")))) return false;
+      if (!JSIConverter<margelo::nitro::munimlocation::LocationProviderChoice>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "provider")))) return false;
       return true;
     }
   };

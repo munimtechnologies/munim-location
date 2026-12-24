@@ -26,6 +26,12 @@ namespace margelo::nitro::munimlocation { enum class AccuracyAuthorization; }
 namespace margelo::nitro::munimlocation { enum class AndroidLocationPermission; }
 // Forward declaration of `ProviderStatus` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct ProviderStatus; }
+// Forward declaration of `ProviderDetails` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct ProviderDetails; }
+// Forward declaration of `ProviderAccuracy` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class ProviderAccuracy; }
+// Forward declaration of `ProviderPowerUsage` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class ProviderPowerUsage; }
 // Forward declaration of `LocationSettingsResult` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct LocationSettingsResult; }
 // Forward declaration of `LocationPriority` to properly resolve imports.
@@ -38,6 +44,8 @@ namespace margelo::nitro::munimlocation { struct CurrentPositionOptions; }
 namespace margelo::nitro::munimlocation { enum class LocationAccuracy; }
 // Forward declaration of `LocationGranularity` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class LocationGranularity; }
+// Forward declaration of `LocationProviderChoice` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class LocationProviderChoice; }
 // Forward declaration of `LastKnownPositionOptions` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct LastKnownPositionOptions; }
 // Forward declaration of `WatchOptions` to properly resolve imports.
@@ -62,6 +70,8 @@ namespace margelo::nitro::munimlocation { struct HeadingOptions; }
 namespace margelo::nitro::munimlocation { enum class HeadingOrientation; }
 // Forward declaration of `Heading` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct Heading; }
+// Forward declaration of `MslAltitude` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct MslAltitude; }
 // Forward declaration of `MotionPermission` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class MotionPermission; }
 // Forward declaration of `MotionActivity` to properly resolve imports.
@@ -72,6 +82,10 @@ namespace margelo::nitro::munimlocation { enum class MotionActivityType; }
 namespace margelo::nitro::munimlocation { enum class MotionConfidence; }
 // Forward declaration of `GnssInfo` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct GnssInfo; }
+// Forward declaration of `GnssCapability` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class GnssCapability; }
+// Forward declaration of `GnssSignalType` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct GnssSignalType; }
 // Forward declaration of `GnssOptions` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct GnssOptions; }
 // Forward declaration of `Address` to properly resolve imports.
@@ -97,12 +111,16 @@ namespace margelo::nitro::munimlocation { struct LocationCapabilities; }
 #include "AccuracyAuthorization.hpp"
 #include "AndroidLocationPermission.hpp"
 #include "ProviderStatus.hpp"
+#include "ProviderDetails.hpp"
+#include "ProviderAccuracy.hpp"
+#include "ProviderPowerUsage.hpp"
 #include "LocationSettingsResult.hpp"
 #include "LocationPriority.hpp"
 #include "ServiceSessionAuthorization.hpp"
 #include "CurrentPositionOptions.hpp"
 #include "LocationAccuracy.hpp"
 #include "LocationGranularity.hpp"
+#include "LocationProviderChoice.hpp"
 #include "LastKnownPositionOptions.hpp"
 #include "WatchOptions.hpp"
 #include "ActivityType.hpp"
@@ -115,11 +133,14 @@ namespace margelo::nitro::munimlocation { struct LocationCapabilities; }
 #include "HeadingOptions.hpp"
 #include "HeadingOrientation.hpp"
 #include "Heading.hpp"
+#include "MslAltitude.hpp"
 #include "MotionPermission.hpp"
 #include "MotionActivity.hpp"
 #include "MotionActivityType.hpp"
 #include "MotionConfidence.hpp"
 #include "GnssInfo.hpp"
+#include "GnssCapability.hpp"
+#include "GnssSignalType.hpp"
 #include "GnssOptions.hpp"
 #include "Address.hpp"
 #include "GeocodeOptions.hpp"
@@ -289,6 +310,14 @@ namespace margelo::nitro::munimlocation {
     }
     inline std::shared_ptr<Promise<ProviderStatus>> getProviderStatus() override {
       auto __result = _swiftPart.getProviderStatus();
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<std::vector<ProviderDetails>>> getProviderDetails() override {
+      auto __result = _swiftPart.getProviderDetails();
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }
@@ -539,6 +568,14 @@ namespace margelo::nitro::munimlocation {
         std::rethrow_exception(__result.error());
       }
     }
+    inline std::shared_ptr<Promise<MslAltitude>> getMslAltitude(double latitude, double longitude, double ellipsoidalAltitude, double verticalAccuracy) override {
+      auto __result = _swiftPart.getMslAltitude(std::forward<decltype(latitude)>(latitude), std::forward<decltype(longitude)>(longitude), std::forward<decltype(ellipsoidalAltitude)>(ellipsoidalAltitude), std::forward<decltype(verticalAccuracy)>(verticalAccuracy));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
     inline std::shared_ptr<Promise<MotionPermission>> getMotionPermission() override {
       auto __result = _swiftPart.getMotionPermission();
       if (__result.hasError()) [[unlikely]] {
@@ -571,6 +608,22 @@ namespace margelo::nitro::munimlocation {
     }
     inline std::shared_ptr<Promise<std::optional<MotionActivity>>> getLastMotionActivity() override {
       auto __result = _swiftPart.getLastMotionActivity();
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<MotionActivity>> getCurrentMotionActivity(double timeoutMs) override {
+      auto __result = _swiftPart.getCurrentMotionActivity(std::forward<decltype(timeoutMs)>(timeoutMs));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<std::vector<MotionActivity>>> getMotionActivityHistory(double fromMs, double toMs) override {
+      auto __result = _swiftPart.getMotionActivityHistory(std::forward<decltype(fromMs)>(fromMs), std::forward<decltype(toMs)>(toMs));
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

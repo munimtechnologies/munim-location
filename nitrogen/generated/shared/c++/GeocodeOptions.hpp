@@ -44,10 +44,13 @@ namespace margelo::nitro::munimlocation {
     std::string locale     SWIFT_PRIVATE;
     double maxResults     SWIFT_PRIVATE;
     GeocodingProvider provider     SWIFT_PRIVATE;
+    double regionLatitude     SWIFT_PRIVATE;
+    double regionLongitude     SWIFT_PRIVATE;
+    double regionRadius     SWIFT_PRIVATE;
 
   public:
     GeocodeOptions() = default;
-    explicit GeocodeOptions(std::string locale, double maxResults, GeocodingProvider provider): locale(locale), maxResults(maxResults), provider(provider) {}
+    explicit GeocodeOptions(std::string locale, double maxResults, GeocodingProvider provider, double regionLatitude, double regionLongitude, double regionRadius): locale(locale), maxResults(maxResults), provider(provider), regionLatitude(regionLatitude), regionLongitude(regionLongitude), regionRadius(regionRadius) {}
 
   public:
     friend bool operator==(const GeocodeOptions& lhs, const GeocodeOptions& rhs) = default;
@@ -65,7 +68,10 @@ namespace margelo::nitro {
       return margelo::nitro::munimlocation::GeocodeOptions(
         JSIConverter<std::string>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "locale"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "maxResults"))),
-        JSIConverter<margelo::nitro::munimlocation::GeocodingProvider>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "provider")))
+        JSIConverter<margelo::nitro::munimlocation::GeocodingProvider>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "provider"))),
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "regionLatitude"))),
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "regionLongitude"))),
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "regionRadius")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::munimlocation::GeocodeOptions& arg) {
@@ -73,6 +79,9 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "locale"), JSIConverter<std::string>::toJSI(runtime, arg.locale));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "maxResults"), JSIConverter<double>::toJSI(runtime, arg.maxResults));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "provider"), JSIConverter<margelo::nitro::munimlocation::GeocodingProvider>::toJSI(runtime, arg.provider));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "regionLatitude"), JSIConverter<double>::toJSI(runtime, arg.regionLatitude));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "regionLongitude"), JSIConverter<double>::toJSI(runtime, arg.regionLongitude));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "regionRadius"), JSIConverter<double>::toJSI(runtime, arg.regionRadius));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -86,6 +95,9 @@ namespace margelo::nitro {
       if (!JSIConverter<std::string>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "locale")))) return false;
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "maxResults")))) return false;
       if (!JSIConverter<margelo::nitro::munimlocation::GeocodingProvider>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "provider")))) return false;
+      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "regionLatitude")))) return false;
+      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "regionLongitude")))) return false;
+      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "regionRadius")))) return false;
       return true;
     }
   };

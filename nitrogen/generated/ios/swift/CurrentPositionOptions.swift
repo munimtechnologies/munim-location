@@ -18,8 +18,8 @@ public extension CurrentPositionOptions {
   /**
    * Create a new instance of `CurrentPositionOptions`.
    */
-  init(accuracy: LocationAccuracy, priority: LocationPriority, timeoutMs: Double, maximumAgeMs: Double, granularity: LocationGranularity, durationMs: Double) {
-    self.init(accuracy, priority, timeoutMs, maximumAgeMs, granularity, durationMs)
+  init(accuracy: LocationAccuracy, priority: LocationPriority, timeoutMs: Double, maximumAgeMs: Double, granularity: LocationGranularity, durationMs: Double, provider: LocationProviderChoice) {
+    self.init(accuracy, priority, timeoutMs, maximumAgeMs, granularity, durationMs, provider)
   }
 
   @inline(__always)
@@ -50,5 +50,10 @@ public extension CurrentPositionOptions {
   @inline(__always)
   var durationMs: Double {
     return self.__durationMs
+  }
+  
+  @inline(__always)
+  var provider: LocationProviderChoice {
+    return self.__provider
   }
 }

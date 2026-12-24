@@ -19,7 +19,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
-import androidx.core.location.LocationRequestCompat
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationResult
 import com.margelo.nitro.munimlocation.LocationBatchSource
@@ -86,11 +85,16 @@ class MunimLocationService : Service() {
     val locationBatcher = LocationBatcher(
       options.optDouble("batchSize", 0.0),
       options.optDouble("batchIntervalMs", 0.0),
+      options.optDouble("batchDistance", 0.0),
       LocationEngine.handler
     ) { LocationEvents.deliverBackgroundLocations(context, LocationBatchSource.BACKGROUND, it) }
     batcher = locationBatcher
     val distance = DistanceFilter(options.optDouble("distanceFilter", 0.0))
-    if (LocationEngine.playServicesAvailable(this)) {
+    // Play services can have gone away since the options were stored.
+    val playServices = runCatching {
+      LocationEngine.usesPlayServices(this, LocationEngine.backgroundProvider(options))
+    }.getOrDefault(false)
+    if (playServices) {
       val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
           if (gate?.paused == true) return
@@ -125,11 +129,16 @@ class MunimLocationService : Service() {
       }
     } else {
       val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
-      val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-        .firstOrNull { manager.isProviderEnabled(it) } ?: return
+      val (provider, request) = LocationEngine.backgroundPlatformRequest(this, options) ?: run {
+        LocationEvents.deliverBackground(
+          this,
+          "locationError",
+          mapOf("code" to "E_LOCATION_UNAVAILABLE", "message" to "No enabled location provider", "source" to "background")
+        )
+        return
+      }
       val compatListener = LocationListenerCompat { location -> locationBatcher.add(distance.filter(listOf(location))) }
       listener = compatListener
-      val request = LocationRequestCompat.Builder(options.optDouble("intervalMs", 10_000.0).toLong()).build()
       LocationManagerCompat.requestLocationUpdates(manager, provider, request, LocationEngine.executor, compatListener)
     }
   }

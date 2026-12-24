@@ -39,10 +39,19 @@ namespace margelo::nitro::munimlocation {
       double maxResults = this->getFieldValue(fieldMaxResults);
       static const auto fieldProvider = clazz->getField<JGeocodingProvider>("provider");
       jni::local_ref<JGeocodingProvider> provider = this->getFieldValue(fieldProvider);
+      static const auto fieldRegionLatitude = clazz->getField<double>("regionLatitude");
+      double regionLatitude = this->getFieldValue(fieldRegionLatitude);
+      static const auto fieldRegionLongitude = clazz->getField<double>("regionLongitude");
+      double regionLongitude = this->getFieldValue(fieldRegionLongitude);
+      static const auto fieldRegionRadius = clazz->getField<double>("regionRadius");
+      double regionRadius = this->getFieldValue(fieldRegionRadius);
       return GeocodeOptions(
         locale->toStdString(),
         maxResults,
-        provider->toCpp()
+        provider->toCpp(),
+        regionLatitude,
+        regionLongitude,
+        regionRadius
       );
     }
 
@@ -52,14 +61,17 @@ namespace margelo::nitro::munimlocation {
      */
     [[maybe_unused]]
     static jni::local_ref<JGeocodeOptions::javaobject> fromCpp(const GeocodeOptions& value) {
-      using JSignature = JGeocodeOptions(jni::alias_ref<jni::JString>, double, jni::alias_ref<JGeocodingProvider>);
+      using JSignature = JGeocodeOptions(jni::alias_ref<jni::JString>, double, jni::alias_ref<JGeocodingProvider>, double, double, double);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
         clazz,
         jni::make_jstring(value.locale),
         value.maxResults,
-        JGeocodingProvider::fromCpp(value.provider)
+        JGeocodingProvider::fromCpp(value.provider),
+        value.regionLatitude,
+        value.regionLongitude,
+        value.regionRadius
       );
     }
   };

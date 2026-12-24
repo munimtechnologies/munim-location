@@ -73,6 +73,22 @@ export type LocationPriority =
 /** Android location request granularity. */
 export type LocationGranularity = 'permissionLevel' | 'fine' | 'coarse'
 
+/**
+ * Which location source answers (Android; iOS always uses Core Location).
+ * `auto` is the Fused Location Provider of Google Play services when it is
+ * there and the platform LocationManager otherwise. `playServices` insists on
+ * the first, `platform` on the second (best enabled provider); `fused`,
+ * `gps`, `network`, and `passive` name one LocationManager provider.
+ */
+export type LocationProviderChoice =
+  | 'auto'
+  | 'playServices'
+  | 'platform'
+  | 'fused'
+  | 'gps'
+  | 'network'
+  | 'passive'
+
 /** iOS CLActivityType (`maritime` needs iOS 27). */
 export type ActivityType =
   | 'other'
@@ -87,11 +103,14 @@ export interface Location {
   longitude: number
   /** Altitude in metres. iOS: above mean sea level; Android: WGS84 ellipsoid. */
   altitude?: number
-  /** iOS 15+: height above the WGS84 ellipsoid. */
+  /** Height above the WGS84 ellipsoid (iOS 15+, Android). */
   ellipsoidalAltitude?: number
-  /** Android 14+: altitude above mean sea level. */
+  /**
+   * Altitude above mean sea level (iOS; Android 14+ when the provider reports
+   * it, else see `getMslAltitude()`).
+   */
   mslAltitude?: number
-  /** Android 14+: MSL altitude accuracy in metres. */
+  /** MSL altitude accuracy in metres (iOS, Android 14+). */
   mslAltitudeAccuracy?: number
   /** Horizontal accuracy radius in metres (68% confidence). */
   horizontalAccuracy: number
@@ -131,6 +150,8 @@ export interface CurrentPositionOptions {
   granularity: LocationGranularity
   /** Android CurrentLocationRequest duration (ms). */
   durationMs: number
+  /** Android location source. */
+  provider: LocationProviderChoice
 }
 
 export interface LastKnownPositionOptions {
@@ -170,8 +191,8 @@ export interface WatchOptions {
   showsBackgroundLocationIndicator: boolean
   /**
    * Native delivery batching: hand fixes to JavaScript once this many are
-   * buffered (0 or 1 = no count limit). Batching is on when this is above 1
-   * or `batchIntervalMs` is above 0.
+   * buffered (0 or 1 = no count limit). Batching is on when this is above 1,
+   * or `batchIntervalMs` or `batchDistance` is above 0.
    */
   batchSize: number
   /**
@@ -179,6 +200,13 @@ export interface WatchOptions {
    * this many ms after its first fix (0 = no time limit).
    */
   batchIntervalMs: number
+  /**
+   * Native delivery batching: hand a partial batch to JavaScript once the
+   * buffered fixes cover this many metres of travel (0 = no distance limit).
+   */
+  batchDistance: number
+  /** Android location source. */
+  provider: LocationProviderChoice
   /**
    * Drop to a low-power request while the motion coprocessor reports the
    * device still, and go back to the requested accuracy when it moves.
@@ -231,6 +259,24 @@ export interface ProviderStatus {
   airplaneModeOn: boolean
   /** Android: every LocationManager provider name. */
   providers: string[]
+}
+
+export type ProviderAccuracy = 'fine' | 'coarse' | 'unknown'
+export type ProviderPowerUsage = 'low' | 'medium' | 'high' | 'unknown'
+
+/** One Android LocationManager provider and what it can report. */
+export interface ProviderDetails {
+  name: string
+  enabled: boolean
+  accuracy: ProviderAccuracy
+  powerUsage: ProviderPowerUsage
+  supportsAltitude: boolean
+  supportsSpeed: boolean
+  supportsBearing: boolean
+  requiresSatellite: boolean
+  requiresNetwork: boolean
+  requiresCell: boolean
+  hasMonetaryCost: boolean
 }
 
 export interface LocationSettingsResult {
@@ -305,6 +351,11 @@ export interface GeofenceRegion {
   expirationMs: number
   /** Emit `enter` right away when the device is already inside. */
   notifyOnStartIfInside: boolean
+  /**
+   * Android: how late a transition may be reported (ms, 0 = as soon as
+   * possible). Minutes instead of seconds save a lot of battery.
+   */
+  notificationResponsivenessMs: number
 }
 
 export interface BeaconConstraint {
@@ -318,6 +369,11 @@ export interface BeaconConstraint {
 
 // ========== Heading and altitude ==========
 
+/**
+ * Which edge of the device is "ahead". `interface` follows the way the app's
+ * user interface is rotated (iOS 27+ `headingBody`; interface orientation
+ * before; display rotation on Android).
+ */
 export type HeadingOrientation =
   | 'portrait'
   | 'portraitUpsideDown'
@@ -325,6 +381,7 @@ export type HeadingOrientation =
   | 'landscapeRight'
   | 'faceUp'
   | 'faceDown'
+  | 'interface'
 
 export interface HeadingOptions {
   /** Minimum change in degrees between events (0 = every change). */
@@ -349,6 +406,10 @@ export interface Heading {
   x?: number
   y?: number
   z?: number
+  /** Android Fused Orientation Provider: error bound that also covers undetected disturbance, in degrees. */
+  conservativeHeadingAccuracy?: number
+  /** Android Fused Orientation Provider: device attitude quaternion `[x, y, z, w]` (East-North-Up frame). */
+  attitude?: number[]
   timestamp: number
   /** `corelocation`, `rotationVector`, `geomagneticRotationVector`, or `fusedOrientation`. */
   source: string
@@ -365,6 +426,43 @@ export interface GnssOptions {
   navigationMessages: boolean
   /** Android 11+: GNSS antenna phase-centre info (`gnssAntennaInfo` events). */
   antennaInfo: boolean
+  /**
+   * Android 12+, with `measurements`: keep the GNSS chipset fully on (no duty
+   * cycling), for continuous carrier-phase tracking. Costs battery.
+   */
+  fullTracking: boolean
+  /** Android 13+, with `measurements`: desired interval in ms (0 = every epoch, 1 Hz or faster). */
+  measurementIntervalMs: number
+}
+
+/** Android 14+ `GnssCapabilities` flags beyond the booleans of `GnssInfo` (the last one: Android 17). */
+export type GnssCapability =
+  | 'scheduling'
+  | 'msb'
+  | 'msa'
+  | 'singleShotFix'
+  | 'onDemandTime'
+  | 'geofencing'
+  | 'measurementCorrelationVectors'
+  | 'measurementCorrectionsForDriving'
+  | 'measurementCorrectionsLosSats'
+  | 'measurementCorrectionsExcessPathLength'
+  | 'measurementCorrectionsReflectingPlane'
+  | 'powerTotal'
+  | 'powerSinglebandTracking'
+  | 'powerMultibandTracking'
+  | 'powerSinglebandAcquisition'
+  | 'powerMultibandAcquisition'
+  | 'powerOtherModes'
+  | 'engineRestartAfterPowerModeChange'
+
+/** A signal the GNSS chipset can track (Android 14+). */
+export interface GnssSignalType {
+  /** `gps`, `galileo`, `glonass`, `beidou`, `qzss`, `irnss`, `sbas`, or `unknown`. */
+  constellation: string
+  carrierFrequencyHz: number
+  /** RINEX tracking code, such as `C` or `Q`. */
+  codeType: string
 }
 
 export interface GnssInfo {
@@ -379,6 +477,10 @@ export interface GnssInfo {
   hasLowPowerMode: boolean
   hasSatellitePvt: boolean
   hasAccumulatedDeltaRange: boolean
+  /** Android 14+: further supported capabilities (empty below). */
+  capabilities: GnssCapability[]
+  /** Android 14+: signals the chipset can track (empty when not reported). */
+  signalTypes: GnssSignalType[]
 }
 
 // ========== Geocoding ==========
@@ -391,6 +493,11 @@ export interface GeocodeOptions {
   locale: string
   maxResults: number
   provider: GeocodingProvider
+  /** Forward geocoding: centre of the area to search in. */
+  regionLatitude: number
+  regionLongitude: number
+  /** Radius of that area in metres (0 = no area). */
+  regionRadius: number
 }
 
 export interface Address {
@@ -418,6 +525,15 @@ export interface Address {
   ocean?: string
   phone?: string
   url?: string
+}
+
+// ========== Altitude conversion ==========
+
+export interface MslAltitude {
+  /** Metres above mean sea level. */
+  altitude: number
+  /** Accuracy in metres, when the vertical accuracy is known. */
+  accuracy?: number
 }
 
 // ========== Mock locations ==========
@@ -467,6 +583,16 @@ export interface LocationCapabilities {
   motionActivityAvailable: boolean
   /** Android 11+: the GNSS chipset reports antenna info. */
   gnssAntennaInfoAvailable: boolean
+  /** iOS: past activities can be queried (`getMotionActivityHistory()`). */
+  motionActivityHistoryAvailable: boolean
+  /** Android 14+: `getMslAltitude()` can convert ellipsoidal altitudes. */
+  mslAltitudeConversionAvailable: boolean
+  /** `LocationButton` is drawn by the system (iOS 15+, Android 17+). */
+  systemLocationButtonAvailable: boolean
+  /** iOS 14+: the app's widgets may receive location updates. */
+  widgetUpdatesAuthorized: boolean
+  /** iOS: largest region radius in metres; larger geofences are clamped (-1 = no documented limit). */
+  maxGeofenceRadius: number
 }
 
 export interface MunimLocation
@@ -514,6 +640,8 @@ export interface MunimLocation
   // ---------- Services ----------
   isLocationServicesEnabled(): Promise<boolean>
   getProviderStatus(): Promise<ProviderStatus>
+  /** Android: every LocationManager provider with its properties; empty on iOS. */
+  getProviderDetails(): Promise<ProviderDetails[]>
   checkLocationSettings(
     priority: LocationPriority,
     needBle: boolean
@@ -578,6 +706,18 @@ export interface MunimLocation
   startAltitudeUpdates(absolute: boolean): void
   stopAltitudeUpdates(): void
 
+  /**
+   * Android 14+ AltitudeConverter: WGS84 ellipsoidal altitude to mean sea
+   * level. `verticalAccuracy` is -1 when unknown. iOS rejects with
+   * E_UNSUPPORTED (Core Location reports both altitudes itself).
+   */
+  getMslAltitude(
+    latitude: number,
+    longitude: number,
+    ellipsoidalAltitude: number,
+    verticalAccuracy: number
+  ): Promise<MslAltitude>
+
   // ---------- Motion activity ----------
   getMotionPermission(): Promise<MotionPermission>
   /** iOS: shows the Motion & Fitness prompt; Android 10+: ACTIVITY_RECOGNITION. */
@@ -586,6 +726,13 @@ export interface MunimLocation
   startMotionActivityUpdates(): Promise<void>
   stopMotionActivityUpdates(): void
   getLastMotionActivity(): Promise<MotionActivity | undefined>
+  /** One activity reading now (iOS Core Motion, Android activity sampling). */
+  getCurrentMotionActivity(timeoutMs: number): Promise<MotionActivity>
+  /** iOS: activities recorded between two epoch-ms times (kept for 7 days). */
+  getMotionActivityHistory(
+    fromMs: number,
+    toMs: number
+  ): Promise<MotionActivity[]>
 
   // ---------- GNSS (Android) ----------
   getGnssInfo(): Promise<GnssInfo>

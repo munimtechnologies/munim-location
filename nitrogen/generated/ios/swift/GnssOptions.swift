@@ -18,8 +18,8 @@ public extension GnssOptions {
   /**
    * Create a new instance of `GnssOptions`.
    */
-  init(status: Bool, nmea: Bool, measurements: Bool, navigationMessages: Bool, antennaInfo: Bool) {
-    self.init(status, nmea, measurements, navigationMessages, antennaInfo)
+  init(status: Bool, nmea: Bool, measurements: Bool, navigationMessages: Bool, antennaInfo: Bool, fullTracking: Bool, measurementIntervalMs: Double) {
+    self.init(status, nmea, measurements, navigationMessages, antennaInfo, fullTracking, measurementIntervalMs)
   }
 
   @inline(__always)
@@ -45,5 +45,15 @@ public extension GnssOptions {
   @inline(__always)
   var antennaInfo: Bool {
     return self.__antennaInfo
+  }
+  
+  @inline(__always)
+  var fullTracking: Bool {
+    return self.__fullTracking
+  }
+  
+  @inline(__always)
+  var measurementIntervalMs: Double {
+    return self.__measurementIntervalMs
   }
 }

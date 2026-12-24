@@ -42,15 +42,15 @@ namespace margelo::nitro::munimlocation {
     static jni::alias_ref<JGeofenceState> fromCpp(GeofenceState value) {
       static const auto clazz = javaClassStatic();
       switch (value) {
+        case GeofenceState::UNKNOWN:
+          static const auto fieldUNKNOWN = clazz->getStaticField<JGeofenceState>("UNKNOWN");
+          return clazz->getStaticFieldValue(fieldUNKNOWN);
         case GeofenceState::INSIDE:
           static const auto fieldINSIDE = clazz->getStaticField<JGeofenceState>("INSIDE");
           return clazz->getStaticFieldValue(fieldINSIDE);
         case GeofenceState::OUTSIDE:
           static const auto fieldOUTSIDE = clazz->getStaticField<JGeofenceState>("OUTSIDE");
           return clazz->getStaticFieldValue(fieldOUTSIDE);
-        case GeofenceState::UNKNOWN:
-          static const auto fieldUNKNOWN = clazz->getStaticField<JGeofenceState>("UNKNOWN");
-          return clazz->getStaticFieldValue(fieldUNKNOWN);
         default:
           std::string stringValue = std::to_string(static_cast<int>(value));
           throw std::invalid_argument("Invalid enum value (" + stringValue + "!");

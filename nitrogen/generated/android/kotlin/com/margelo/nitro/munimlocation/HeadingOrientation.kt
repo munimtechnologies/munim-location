@@ -21,7 +21,8 @@ enum class HeadingOrientation(@DoNotStrip @Keep val value: Int) {
   LANDSCAPELEFT(2),
   LANDSCAPERIGHT(3),
   FACEUP(4),
-  FACEDOWN(5);
+  FACEDOWN(5),
+  INTERFACE(6);
 
   companion object
 }

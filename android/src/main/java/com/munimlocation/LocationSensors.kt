@@ -8,10 +8,12 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.view.Surface
 import com.google.android.gms.location.DeviceOrientation
 import com.google.android.gms.location.DeviceOrientationListener
 import com.google.android.gms.location.DeviceOrientationRequest
 import com.google.android.gms.location.LocationServices
+import com.margelo.nitro.NitroModules
 import com.margelo.nitro.munimlocation.Heading
 import com.margelo.nitro.munimlocation.HeadingOptions
 import com.margelo.nitro.munimlocation.HeadingOrientation
@@ -111,7 +113,16 @@ object LocationSensors {
   private fun startFused(context: Context, options: HeadingOptions) {
     val listener = DeviceOrientationListener { orientation: DeviceOrientation ->
       // headingDegrees is relative to true north per the Fused Orientation Provider.
-      val trueHeading = orientation.headingDegrees.toDouble()
+      // It is for the device held in portrait; other orientations are worked
+      // out from the attitude, which has the same reference frame.
+      val attitude = orientation.attitude
+      val trueHeading = if (axes(options.orientation) == null) {
+        orientation.headingDegrees.toDouble()
+      } else {
+        val matrix = FloatArray(9)
+        SensorManager.getRotationMatrixFromVector(matrix, attitude)
+        azimuth(matrix, options.orientation)
+      }
       val decl = declination(context)
       val magnetic = if (decl != null) normalize(trueHeading - decl) else trueHeading
       deliver(
@@ -122,6 +133,12 @@ object LocationSensors {
           x = null,
           y = null,
           z = null,
+          conservativeHeadingAccuracy = if (orientation.hasConservativeHeadingErrorDegrees()) {
+            orientation.conservativeHeadingErrorDegrees.toDouble()
+          } else {
+            null
+          },
+          attitude = DoubleArray(attitude.size) { attitude[it].toDouble() },
           timestamp = System.currentTimeMillis().toDouble(),
           source = "fusedOrientation"
         )
@@ -194,6 +211,41 @@ object LocationSensors {
     sensorListener = listener
   }
 
+  /** The two sensor axes that point right and ahead, or null in portrait. */
+  private fun axes(orientation: HeadingOrientation): Pair<Int, Int>? = when (orientation) {
+    HeadingOrientation.LANDSCAPELEFT -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+    HeadingOrientation.LANDSCAPERIGHT -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+    HeadingOrientation.PORTRAITUPSIDEDOWN -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+    HeadingOrientation.INTERFACE -> when (displayRotation()) {
+      Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+      Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+      Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+      else -> null
+    }
+    else -> null
+  }
+
+  private fun displayRotation(): Int {
+    val activity = NitroModules.applicationContext?.currentActivity ?: return Surface.ROTATION_0
+    val display = if (Build.VERSION.SDK_INT >= 30) {
+      activity.display
+    } else {
+      @Suppress("DEPRECATION")
+      activity.windowManager.defaultDisplay
+    }
+    return display?.rotation ?: Surface.ROTATION_0
+  }
+
+  /** Azimuth in degrees of the edge that is "ahead" in this orientation. */
+  private fun azimuth(matrix: FloatArray, orientation: HeadingOrientation): Double {
+    val rotated = axes(orientation)?.let { (axisX, axisY) ->
+      FloatArray(9).also { SensorManager.remapCoordinateSystem(matrix, axisX, axisY, it) }
+    } ?: matrix
+    val values = FloatArray(3)
+    SensorManager.getOrientation(rotated, values)
+    return normalize(Math.toDegrees(values[0].toDouble()))
+  }
+
   private fun emitFromMatrix(
     context: Context,
     matrix: FloatArray,
@@ -202,17 +254,7 @@ object LocationSensors {
     reportedAccuracy: Double,
     accuracyStatus: Int
   ) {
-    val remapped = FloatArray(9)
-    val (axisX, axisY) = when (orientation) {
-      HeadingOrientation.LANDSCAPELEFT -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
-      HeadingOrientation.LANDSCAPERIGHT -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
-      HeadingOrientation.PORTRAITUPSIDEDOWN -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
-      else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
-    }
-    SensorManager.remapCoordinateSystem(matrix, axisX, axisY, remapped)
-    val values = FloatArray(3)
-    SensorManager.getOrientation(remapped, values)
-    val magnetic = normalize(Math.toDegrees(values[0].toDouble()))
+    val magnetic = azimuth(matrix, orientation)
     val decl = declination(context)
     val accuracy = when {
       reportedAccuracy >= 0 -> reportedAccuracy
@@ -229,6 +271,8 @@ object LocationSensors {
         x = null,
         y = null,
         z = null,
+        conservativeHeadingAccuracy = null,
+        attitude = null,
         timestamp = System.currentTimeMillis().toDouble(),
         source = source
       )

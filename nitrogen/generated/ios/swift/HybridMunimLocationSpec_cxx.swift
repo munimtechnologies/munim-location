@@ -391,6 +391,31 @@ open class HybridMunimLocationSpec_cxx {
   }
   
   @inline(__always)
+  public final func getProviderDetails() -> bridge.Result_std__shared_ptr_Promise_std__vector_ProviderDetails____ {
+    do {
+      let __result = try self.__implementation.getProviderDetails()
+      let __resultCpp = { () -> bridge.std__shared_ptr_Promise_std__vector_ProviderDetails___ in
+        let __promise = bridge.create_std__shared_ptr_Promise_std__vector_ProviderDetails___()
+        let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_std__vector_ProviderDetails___(__promise)
+        __result
+          .then({ __result in __promiseHolder.resolve({ () -> bridge.std__vector_ProviderDetails_ in
+              var __vector = bridge.create_std__vector_ProviderDetails_(__result.count)
+              for __item in __result {
+                __vector.push_back(__item)
+              }
+              return __vector
+            }()) })
+          .catch({ __error in __promiseHolder.reject(__error.toCpp()) })
+        return __promise
+      }()
+      return bridge.create_Result_std__shared_ptr_Promise_std__vector_ProviderDetails____(__resultCpp)
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_std__shared_ptr_Promise_std__vector_ProviderDetails____(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
   public final func checkLocationSettings(priority: Int32, needBle: Bool) -> bridge.Result_std__shared_ptr_Promise_LocationSettingsResult___ {
     do {
       let __result = try self.__implementation.checkLocationSettings(priority: margelo.nitro.munimlocation.LocationPriority(rawValue: priority)!, needBle: needBle)
@@ -902,6 +927,25 @@ open class HybridMunimLocationSpec_cxx {
   }
   
   @inline(__always)
+  public final func getMslAltitude(latitude: Double, longitude: Double, ellipsoidalAltitude: Double, verticalAccuracy: Double) -> bridge.Result_std__shared_ptr_Promise_MslAltitude___ {
+    do {
+      let __result = try self.__implementation.getMslAltitude(latitude: latitude, longitude: longitude, ellipsoidalAltitude: ellipsoidalAltitude, verticalAccuracy: verticalAccuracy)
+      let __resultCpp = { () -> bridge.std__shared_ptr_Promise_MslAltitude__ in
+        let __promise = bridge.create_std__shared_ptr_Promise_MslAltitude__()
+        let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_MslAltitude__(__promise)
+        __result
+          .then({ __result in __promiseHolder.resolve(__result) })
+          .catch({ __error in __promiseHolder.reject(__error.toCpp()) })
+        return __promise
+      }()
+      return bridge.create_Result_std__shared_ptr_Promise_MslAltitude___(__resultCpp)
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_std__shared_ptr_Promise_MslAltitude___(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
   public final func getMotionPermission() -> bridge.Result_std__shared_ptr_Promise_MotionPermission___ {
     do {
       let __result = try self.__implementation.getMotionPermission()
@@ -991,6 +1035,50 @@ open class HybridMunimLocationSpec_cxx {
     } catch (let __error) {
       let __exceptionPtr = __error.toCpp()
       return bridge.create_Result_std__shared_ptr_Promise_std__optional_MotionActivity____(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
+  public final func getCurrentMotionActivity(timeoutMs: Double) -> bridge.Result_std__shared_ptr_Promise_MotionActivity___ {
+    do {
+      let __result = try self.__implementation.getCurrentMotionActivity(timeoutMs: timeoutMs)
+      let __resultCpp = { () -> bridge.std__shared_ptr_Promise_MotionActivity__ in
+        let __promise = bridge.create_std__shared_ptr_Promise_MotionActivity__()
+        let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_MotionActivity__(__promise)
+        __result
+          .then({ __result in __promiseHolder.resolve(__result) })
+          .catch({ __error in __promiseHolder.reject(__error.toCpp()) })
+        return __promise
+      }()
+      return bridge.create_Result_std__shared_ptr_Promise_MotionActivity___(__resultCpp)
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_std__shared_ptr_Promise_MotionActivity___(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
+  public final func getMotionActivityHistory(fromMs: Double, toMs: Double) -> bridge.Result_std__shared_ptr_Promise_std__vector_MotionActivity____ {
+    do {
+      let __result = try self.__implementation.getMotionActivityHistory(fromMs: fromMs, toMs: toMs)
+      let __resultCpp = { () -> bridge.std__shared_ptr_Promise_std__vector_MotionActivity___ in
+        let __promise = bridge.create_std__shared_ptr_Promise_std__vector_MotionActivity___()
+        let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_std__vector_MotionActivity___(__promise)
+        __result
+          .then({ __result in __promiseHolder.resolve({ () -> bridge.std__vector_MotionActivity_ in
+              var __vector = bridge.create_std__vector_MotionActivity_(__result.count)
+              for __item in __result {
+                __vector.push_back(__item)
+              }
+              return __vector
+            }()) })
+          .catch({ __error in __promiseHolder.reject(__error.toCpp()) })
+        return __promise
+      }()
+      return bridge.create_Result_std__shared_ptr_Promise_std__vector_MotionActivity____(__resultCpp)
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_std__shared_ptr_Promise_std__vector_MotionActivity____(__exceptionPtr)
     }
   }
   

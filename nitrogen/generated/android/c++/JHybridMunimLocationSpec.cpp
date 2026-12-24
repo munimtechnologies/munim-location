@@ -15,6 +15,12 @@ namespace margelo::nitro::munimlocation { enum class AuthorizationStatus; }
 namespace margelo::nitro::munimlocation { enum class AccuracyAuthorization; }
 // Forward declaration of `ProviderStatus` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct ProviderStatus; }
+// Forward declaration of `ProviderDetails` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct ProviderDetails; }
+// Forward declaration of `ProviderAccuracy` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class ProviderAccuracy; }
+// Forward declaration of `ProviderPowerUsage` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class ProviderPowerUsage; }
 // Forward declaration of `LocationSettingsResult` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct LocationSettingsResult; }
 // Forward declaration of `Location` to properly resolve imports.
@@ -27,6 +33,8 @@ namespace margelo::nitro::munimlocation { struct GeofenceRegion; }
 namespace margelo::nitro::munimlocation { enum class GeofenceState; }
 // Forward declaration of `Heading` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct Heading; }
+// Forward declaration of `MslAltitude` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct MslAltitude; }
 // Forward declaration of `MotionPermission` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class MotionPermission; }
 // Forward declaration of `MotionActivity` to properly resolve imports.
@@ -37,6 +45,10 @@ namespace margelo::nitro::munimlocation { enum class MotionActivityType; }
 namespace margelo::nitro::munimlocation { enum class MotionConfidence; }
 // Forward declaration of `GnssInfo` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct GnssInfo; }
+// Forward declaration of `GnssCapability` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class GnssCapability; }
+// Forward declaration of `GnssSignalType` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct GnssSignalType; }
 // Forward declaration of `Address` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct Address; }
 // Forward declaration of `LocationCapabilities` to properly resolve imports.
@@ -55,6 +67,8 @@ namespace margelo::nitro::munimlocation { struct CurrentPositionOptions; }
 namespace margelo::nitro::munimlocation { enum class LocationAccuracy; }
 // Forward declaration of `LocationGranularity` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class LocationGranularity; }
+// Forward declaration of `LocationProviderChoice` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class LocationProviderChoice; }
 // Forward declaration of `LastKnownPositionOptions` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct LastKnownPositionOptions; }
 // Forward declaration of `WatchOptions` to properly resolve imports.
@@ -93,6 +107,12 @@ namespace margelo::nitro::munimlocation { struct MockLocation; }
 #include "ProviderStatus.hpp"
 #include "JProviderStatus.hpp"
 #include <vector>
+#include "ProviderDetails.hpp"
+#include "JProviderDetails.hpp"
+#include "ProviderAccuracy.hpp"
+#include "JProviderAccuracy.hpp"
+#include "ProviderPowerUsage.hpp"
+#include "JProviderPowerUsage.hpp"
 #include "LocationSettingsResult.hpp"
 #include "JLocationSettingsResult.hpp"
 #include "Location.hpp"
@@ -106,6 +126,8 @@ namespace margelo::nitro::munimlocation { struct MockLocation; }
 #include "JGeofenceState.hpp"
 #include "Heading.hpp"
 #include "JHeading.hpp"
+#include "MslAltitude.hpp"
+#include "JMslAltitude.hpp"
 #include "MotionPermission.hpp"
 #include "JMotionPermission.hpp"
 #include "MotionActivity.hpp"
@@ -116,6 +138,10 @@ namespace margelo::nitro::munimlocation { struct MockLocation; }
 #include "JMotionConfidence.hpp"
 #include "GnssInfo.hpp"
 #include "JGnssInfo.hpp"
+#include "GnssCapability.hpp"
+#include "JGnssCapability.hpp"
+#include "GnssSignalType.hpp"
+#include "JGnssSignalType.hpp"
 #include "Address.hpp"
 #include "JAddress.hpp"
 #include "LocationCapabilities.hpp"
@@ -138,6 +164,8 @@ namespace margelo::nitro::munimlocation { struct MockLocation; }
 #include "JLocationAccuracy.hpp"
 #include "LocationGranularity.hpp"
 #include "JLocationGranularity.hpp"
+#include "LocationProviderChoice.hpp"
+#include "JLocationProviderChoice.hpp"
 #include "LastKnownPositionOptions.hpp"
 #include "JLastKnownPositionOptions.hpp"
 #include "WatchOptions.hpp"
@@ -361,6 +389,31 @@ namespace margelo::nitro::munimlocation {
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
         auto __result = jni::static_ref_cast<JProviderStatus>(__boxedResult);
         __promise->resolve(__result->toCpp());
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
+  }
+  std::shared_ptr<Promise<std::vector<ProviderDetails>>> JHybridMunimLocationSpec::getProviderDetails() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>()>("getProviderDetails");
+    auto __result = method(_javaPart);
+    return [&]() {
+      auto __promise = Promise<std::vector<ProviderDetails>>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<jni::JArrayClass<JProviderDetails>>(__boxedResult);
+        __promise->resolve([&](auto&& __input) {
+          size_t __size = __input->size();
+          std::vector<ProviderDetails> __vector;
+          __vector.reserve(__size);
+          for (size_t __i = 0; __i < __size; __i++) {
+            auto __element = __input->getElement(__i);
+            __vector.push_back(__element->toCpp());
+          }
+          return __vector;
+        }(__result));
       });
       __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
         jni::JniException __jniError(__throwable);
@@ -694,6 +747,22 @@ namespace margelo::nitro::munimlocation {
     static const auto method = _javaPart->javaClassStatic()->getMethod<void()>("stopAltitudeUpdates");
     method(_javaPart);
   }
+  std::shared_ptr<Promise<MslAltitude>> JHybridMunimLocationSpec::getMslAltitude(double latitude, double longitude, double ellipsoidalAltitude, double verticalAccuracy) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(double /* latitude */, double /* longitude */, double /* ellipsoidalAltitude */, double /* verticalAccuracy */)>("getMslAltitude");
+    auto __result = method(_javaPart, latitude, longitude, ellipsoidalAltitude, verticalAccuracy);
+    return [&]() {
+      auto __promise = Promise<MslAltitude>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<JMslAltitude>(__boxedResult);
+        __promise->resolve(__result->toCpp());
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
+  }
   std::shared_ptr<Promise<MotionPermission>> JHybridMunimLocationSpec::getMotionPermission() {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>()>("getMotionPermission");
     auto __result = method(_javaPart);
@@ -753,6 +822,47 @@ namespace margelo::nitro::munimlocation {
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
         auto __result = jni::static_ref_cast<JMotionActivity>(__boxedResult);
         __promise->resolve(__result != nullptr ? std::make_optional(__result->toCpp()) : std::nullopt);
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
+  }
+  std::shared_ptr<Promise<MotionActivity>> JHybridMunimLocationSpec::getCurrentMotionActivity(double timeoutMs) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(double /* timeoutMs */)>("getCurrentMotionActivity");
+    auto __result = method(_javaPart, timeoutMs);
+    return [&]() {
+      auto __promise = Promise<MotionActivity>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<JMotionActivity>(__boxedResult);
+        __promise->resolve(__result->toCpp());
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
+  }
+  std::shared_ptr<Promise<std::vector<MotionActivity>>> JHybridMunimLocationSpec::getMotionActivityHistory(double fromMs, double toMs) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(double /* fromMs */, double /* toMs */)>("getMotionActivityHistory");
+    auto __result = method(_javaPart, fromMs, toMs);
+    return [&]() {
+      auto __promise = Promise<std::vector<MotionActivity>>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<jni::JArrayClass<JMotionActivity>>(__boxedResult);
+        __promise->resolve([&](auto&& __input) {
+          size_t __size = __input->size();
+          std::vector<MotionActivity> __vector;
+          __vector.reserve(__size);
+          for (size_t __i = 0; __i < __size; __i++) {
+            auto __element = __input->getElement(__i);
+            __vector.push_back(__element->toCpp());
+          }
+          return __vector;
+        }(__result));
       });
       __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
         jni::JniException __jniError(__throwable);

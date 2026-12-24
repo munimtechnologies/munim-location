@@ -89,6 +89,16 @@ namespace margelo::nitro::munimlocation {
       jboolean motionActivityAvailable = this->getFieldValue(fieldMotionActivityAvailable);
       static const auto fieldGnssAntennaInfoAvailable = clazz->getField<jboolean>("gnssAntennaInfoAvailable");
       jboolean gnssAntennaInfoAvailable = this->getFieldValue(fieldGnssAntennaInfoAvailable);
+      static const auto fieldMotionActivityHistoryAvailable = clazz->getField<jboolean>("motionActivityHistoryAvailable");
+      jboolean motionActivityHistoryAvailable = this->getFieldValue(fieldMotionActivityHistoryAvailable);
+      static const auto fieldMslAltitudeConversionAvailable = clazz->getField<jboolean>("mslAltitudeConversionAvailable");
+      jboolean mslAltitudeConversionAvailable = this->getFieldValue(fieldMslAltitudeConversionAvailable);
+      static const auto fieldSystemLocationButtonAvailable = clazz->getField<jboolean>("systemLocationButtonAvailable");
+      jboolean systemLocationButtonAvailable = this->getFieldValue(fieldSystemLocationButtonAvailable);
+      static const auto fieldWidgetUpdatesAuthorized = clazz->getField<jboolean>("widgetUpdatesAuthorized");
+      jboolean widgetUpdatesAuthorized = this->getFieldValue(fieldWidgetUpdatesAuthorized);
+      static const auto fieldMaxGeofenceRadius = clazz->getField<double>("maxGeofenceRadius");
+      double maxGeofenceRadius = this->getFieldValue(fieldMaxGeofenceRadius);
       return LocationCapabilities(
         platform->toStdString(),
         osVersion->toStdString(),
@@ -118,7 +128,12 @@ namespace margelo::nitro::munimlocation {
         static_cast<bool>(backgroundLocationModeEnabled),
         static_cast<bool>(locationPushAvailable),
         static_cast<bool>(motionActivityAvailable),
-        static_cast<bool>(gnssAntennaInfoAvailable)
+        static_cast<bool>(gnssAntennaInfoAvailable),
+        static_cast<bool>(motionActivityHistoryAvailable),
+        static_cast<bool>(mslAltitudeConversionAvailable),
+        static_cast<bool>(systemLocationButtonAvailable),
+        static_cast<bool>(widgetUpdatesAuthorized),
+        maxGeofenceRadius
       );
     }
 
@@ -128,7 +143,7 @@ namespace margelo::nitro::munimlocation {
      */
     [[maybe_unused]]
     static jni::local_ref<JLocationCapabilities::javaobject> fromCpp(const LocationCapabilities& value) {
-      using JSignature = JLocationCapabilities(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jboolean, jboolean, jboolean, jboolean, jboolean, double, jni::alias_ref<jni::JString>, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean);
+      using JSignature = JLocationCapabilities(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jboolean, jboolean, jboolean, jboolean, jboolean, double, jni::alias_ref<jni::JString>, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, jboolean, double);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -161,7 +176,12 @@ namespace margelo::nitro::munimlocation {
         value.backgroundLocationModeEnabled,
         value.locationPushAvailable,
         value.motionActivityAvailable,
-        value.gnssAntennaInfoAvailable
+        value.gnssAntennaInfoAvailable,
+        value.motionActivityHistoryAvailable,
+        value.mslAltitudeConversionAvailable,
+        value.systemLocationButtonAvailable,
+        value.widgetUpdatesAuthorized,
+        value.maxGeofenceRadius
       );
     }
   };

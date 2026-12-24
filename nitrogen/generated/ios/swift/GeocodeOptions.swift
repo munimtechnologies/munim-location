@@ -18,8 +18,8 @@ public extension GeocodeOptions {
   /**
    * Create a new instance of `GeocodeOptions`.
    */
-  init(locale: String, maxResults: Double, provider: GeocodingProvider) {
-    self.init(std.string(locale), maxResults, provider)
+  init(locale: String, maxResults: Double, provider: GeocodingProvider, regionLatitude: Double, regionLongitude: Double, regionRadius: Double) {
+    self.init(std.string(locale), maxResults, provider, regionLatitude, regionLongitude, regionRadius)
   }
 
   @inline(__always)
@@ -35,5 +35,20 @@ public extension GeocodeOptions {
   @inline(__always)
   var provider: GeocodingProvider {
     return self.__provider
+  }
+  
+  @inline(__always)
+  var regionLatitude: Double {
+    return self.__regionLatitude
+  }
+  
+  @inline(__always)
+  var regionLongitude: Double {
+    return self.__regionLongitude
+  }
+  
+  @inline(__always)
+  var regionRadius: Double {
+    return self.__regionRadius
   }
 }

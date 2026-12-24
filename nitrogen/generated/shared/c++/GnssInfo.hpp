@@ -28,10 +28,16 @@
 #error NitroModules cannot be found! Are you sure you installed NitroModules properly?
 #endif
 
-
+// Forward declaration of `GnssCapability` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class GnssCapability; }
+// Forward declaration of `GnssSignalType` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct GnssSignalType; }
 
 #include <string>
 #include <optional>
+#include "GnssCapability.hpp"
+#include <vector>
+#include "GnssSignalType.hpp"
 
 namespace margelo::nitro::munimlocation {
 
@@ -51,10 +57,12 @@ namespace margelo::nitro::munimlocation {
     bool hasLowPowerMode     SWIFT_PRIVATE;
     bool hasSatellitePvt     SWIFT_PRIVATE;
     bool hasAccumulatedDeltaRange     SWIFT_PRIVATE;
+    std::vector<GnssCapability> capabilities     SWIFT_PRIVATE;
+    std::vector<GnssSignalType> signalTypes     SWIFT_PRIVATE;
 
   public:
     GnssInfo() = default;
-    explicit GnssInfo(bool supported, std::optional<std::string> hardwareModelName, std::optional<double> yearOfHardware, bool hasMeasurements, bool hasNavigationMessages, bool hasAntennaInfo, bool hasSatelliteBlocklist, bool hasMeasurementCorrections, bool hasLowPowerMode, bool hasSatellitePvt, bool hasAccumulatedDeltaRange): supported(supported), hardwareModelName(hardwareModelName), yearOfHardware(yearOfHardware), hasMeasurements(hasMeasurements), hasNavigationMessages(hasNavigationMessages), hasAntennaInfo(hasAntennaInfo), hasSatelliteBlocklist(hasSatelliteBlocklist), hasMeasurementCorrections(hasMeasurementCorrections), hasLowPowerMode(hasLowPowerMode), hasSatellitePvt(hasSatellitePvt), hasAccumulatedDeltaRange(hasAccumulatedDeltaRange) {}
+    explicit GnssInfo(bool supported, std::optional<std::string> hardwareModelName, std::optional<double> yearOfHardware, bool hasMeasurements, bool hasNavigationMessages, bool hasAntennaInfo, bool hasSatelliteBlocklist, bool hasMeasurementCorrections, bool hasLowPowerMode, bool hasSatellitePvt, bool hasAccumulatedDeltaRange, std::vector<GnssCapability> capabilities, std::vector<GnssSignalType> signalTypes): supported(supported), hardwareModelName(hardwareModelName), yearOfHardware(yearOfHardware), hasMeasurements(hasMeasurements), hasNavigationMessages(hasNavigationMessages), hasAntennaInfo(hasAntennaInfo), hasSatelliteBlocklist(hasSatelliteBlocklist), hasMeasurementCorrections(hasMeasurementCorrections), hasLowPowerMode(hasLowPowerMode), hasSatellitePvt(hasSatellitePvt), hasAccumulatedDeltaRange(hasAccumulatedDeltaRange), capabilities(capabilities), signalTypes(signalTypes) {}
 
   public:
     friend bool operator==(const GnssInfo& lhs, const GnssInfo& rhs) = default;
@@ -80,7 +88,9 @@ namespace margelo::nitro {
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "hasMeasurementCorrections"))),
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "hasLowPowerMode"))),
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "hasSatellitePvt"))),
-        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "hasAccumulatedDeltaRange")))
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "hasAccumulatedDeltaRange"))),
+        JSIConverter<std::vector<margelo::nitro::munimlocation::GnssCapability>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "capabilities"))),
+        JSIConverter<std::vector<margelo::nitro::munimlocation::GnssSignalType>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "signalTypes")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::munimlocation::GnssInfo& arg) {
@@ -96,6 +106,8 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "hasLowPowerMode"), JSIConverter<bool>::toJSI(runtime, arg.hasLowPowerMode));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "hasSatellitePvt"), JSIConverter<bool>::toJSI(runtime, arg.hasSatellitePvt));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "hasAccumulatedDeltaRange"), JSIConverter<bool>::toJSI(runtime, arg.hasAccumulatedDeltaRange));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "capabilities"), JSIConverter<std::vector<margelo::nitro::munimlocation::GnssCapability>>::toJSI(runtime, arg.capabilities));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "signalTypes"), JSIConverter<std::vector<margelo::nitro::munimlocation::GnssSignalType>>::toJSI(runtime, arg.signalTypes));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -117,6 +129,8 @@ namespace margelo::nitro {
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "hasLowPowerMode")))) return false;
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "hasSatellitePvt")))) return false;
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "hasAccumulatedDeltaRange")))) return false;
+      if (!JSIConverter<std::vector<margelo::nitro::munimlocation::GnssCapability>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "capabilities")))) return false;
+      if (!JSIConverter<std::vector<margelo::nitro::munimlocation::GnssSignalType>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "signalTypes")))) return false;
       return true;
     }
   };

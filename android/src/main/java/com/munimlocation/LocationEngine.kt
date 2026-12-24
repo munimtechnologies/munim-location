@@ -51,8 +51,12 @@ import com.margelo.nitro.munimlocation.Location
 import com.margelo.nitro.munimlocation.LocationAccuracy
 import com.margelo.nitro.munimlocation.LocationGranularity
 import com.margelo.nitro.munimlocation.LocationPriority
+import com.margelo.nitro.munimlocation.LocationProviderChoice
 import com.margelo.nitro.munimlocation.LocationSettingsResult
 import com.margelo.nitro.munimlocation.MockLocation
+import com.margelo.nitro.munimlocation.ProviderAccuracy
+import com.margelo.nitro.munimlocation.ProviderDetails
+import com.margelo.nitro.munimlocation.ProviderPowerUsage
 import com.margelo.nitro.munimlocation.ProviderStatus
 import com.margelo.nitro.munimlocation.WatchOptions
 import org.json.JSONObject
@@ -202,6 +206,39 @@ object LocationEngine {
     }
     return order.firstOrNull { enabled.contains(it) } ?: enabled.firstOrNull()
   }
+
+  /**
+   * Whether Google Play services answers a request with this `provider`
+   * option; throws when it was asked for by name and is not there.
+   */
+  fun usesPlayServices(context: Context, choice: LocationProviderChoice): Boolean = when (choice) {
+    LocationProviderChoice.AUTO -> playServicesAvailable(context)
+    LocationProviderChoice.PLAYSERVICES ->
+      playServicesAvailable(context) ||
+        throw LocationException("E_UNSUPPORTED", "provider 'playServices' needs Google Play services")
+    else -> false
+  }
+
+  /** The enabled LocationManager provider for this `provider` option, or null. */
+  fun platformProvider(manager: LocationManager, choice: LocationProviderChoice, priority: Int): String? {
+    val name = when (choice) {
+      LocationProviderChoice.FUSED -> "fused"
+      LocationProviderChoice.GPS -> LocationManager.GPS_PROVIDER
+      LocationProviderChoice.NETWORK -> LocationManager.NETWORK_PROVIDER
+      LocationProviderChoice.PASSIVE -> LocationManager.PASSIVE_PROVIDER
+      else -> return bestProvider(manager, priority)
+    }
+    return name.takeIf { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+  }
+
+  private fun noProvider(choice: LocationProviderChoice) = LocationException(
+    "E_LOCATION_UNAVAILABLE",
+    when (choice) {
+      LocationProviderChoice.FUSED, LocationProviderChoice.GPS, LocationProviderChoice.NETWORK, LocationProviderChoice.PASSIVE ->
+        "The ${choice.name.lowercase()} provider is missing or turned off"
+      else -> "No enabled location provider"
+    }
+  )
 
   private fun requireForeground(context: Context) {
     if (!LocationPermissions.servicesEnabled(context)) {
@@ -353,8 +390,9 @@ object LocationEngine {
 
   fun currentPosition(options: CurrentPositionOptions, resolve: (Location) -> Unit, reject: (Throwable) -> Unit) {
     val context = context()
-    try {
+    val playServices = try {
       requireForeground(context)
+      usesPlayServices(context, options.provider)
     } catch (error: Throwable) {
       reject(error)
       return
@@ -372,7 +410,7 @@ object LocationEngine {
     val timeout = (if (options.timeoutMs > 0) options.timeoutMs else 30_000.0).toLong()
     val priority = priority(options.priority, options.accuracy)
 
-    if (playServicesAvailable(context)) {
+    if (playServices) {
       val cancel = fusedCurrentLocation(
         context,
         priority = priority,
@@ -391,19 +429,22 @@ object LocationEngine {
       return
     }
 
-    // No Google Play services: framework LocationManager.
+    // No Google Play services, or a platform provider was asked for.
     val manager = locationManager(context)
+    val provider = platformProvider(manager, options.provider, priority)
+    if (provider == null) {
+      finish(null, noProvider(options.provider))
+      return
+    }
     if (options.maximumAgeMs > 0) {
-      val cached = manager.getProviders(true).mapNotNull { manager.getLastKnownLocation(it) }.maxByOrNull { it.time }
+      val anyProvider = options.provider == LocationProviderChoice.AUTO || options.provider == LocationProviderChoice.PLATFORM
+      val cached = (if (anyProvider) manager.getProviders(true) else listOf(provider))
+        .mapNotNull { manager.getLastKnownLocation(it) }
+        .maxByOrNull { it.time }
       if (cached != null && ageMs(cached) <= options.maximumAgeMs) {
         finish(LocationJson.location(cached), null)
         return
       }
-    }
-    val provider = bestProvider(manager, priority)
-    if (provider == null) {
-      finish(null, LocationException("E_LOCATION_UNAVAILABLE", "No enabled location provider"))
-      return
     }
     val signal = android.os.CancellationSignal()
     LocationManagerCompat.getCurrentLocation(manager, provider, signal, executor) { location ->
@@ -448,15 +489,16 @@ object LocationEngine {
   fun watch(options: WatchOptions): Int {
     val id = watchIds.incrementAndGet()
     val context = context()
-    try {
+    val playServices = try {
       requireForeground(context)
+      usesPlayServices(context, options.provider)
     } catch (error: Throwable) {
       handler.post {
         LocationEvents.emit("locationError", errorBody(error) + mapOf("watchId" to id))
       }
       return id
     }
-    val batcher = LocationBatcher(options.batchSize, options.batchIntervalMs, handler) {
+    val batcher = LocationBatcher(options.batchSize, options.batchIntervalMs, options.batchDistance, handler) {
       LocationEvents.emitLocations(id, it)
     }
     val limit = options.maxUpdates.toInt()
@@ -479,7 +521,7 @@ object LocationEngine {
         clearWatch(id)
       }
     }
-    if (playServicesAvailable(context)) {
+    if (playServices) {
       val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) = accept(result.locations)
 
@@ -533,12 +575,12 @@ object LocationEngine {
       }
     } else {
       val manager = locationManager(context)
-      val provider = bestProvider(manager, priority(options.priority, options.accuracy))
+      val provider = platformProvider(manager, options.provider, priority(options.priority, options.accuracy))
       if (provider == null) {
-        LocationEvents.emit(
-          "locationError",
-          mapOf("watchId" to id, "code" to "E_LOCATION_UNAVAILABLE", "message" to "No enabled location provider")
-        )
+        // Posted, so the caller knows the watch id by then.
+        handler.post {
+          LocationEvents.emit("locationError", errorBody(noProvider(options.provider)) + mapOf("watchId" to id))
+        }
         return id
       }
       val listener = object : LocationListenerCompat {
@@ -634,6 +676,66 @@ object LocationEngine {
       airplaneModeOn = Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1,
       providers = providers.toTypedArray()
     )
+  }
+
+  /** Every LocationManager provider with its static properties. */
+  fun providerDetails(context: Context = context()): Array<ProviderDetails> {
+    val manager = locationManager(context)
+    return manager.allProviders.map { name ->
+      val enabled = runCatching { manager.isProviderEnabled(name) }.getOrDefault(false)
+      if (Build.VERSION.SDK_INT >= 31) {
+        val properties = runCatching { manager.getProviderProperties(name) }.getOrNull()
+        ProviderDetails(
+          name = name,
+          enabled = enabled,
+          accuracy = when (properties?.accuracy) {
+            android.location.provider.ProviderProperties.ACCURACY_FINE -> ProviderAccuracy.FINE
+            android.location.provider.ProviderProperties.ACCURACY_COARSE -> ProviderAccuracy.COARSE
+            else -> ProviderAccuracy.UNKNOWN
+          },
+          powerUsage = when (properties?.powerUsage) {
+            android.location.provider.ProviderProperties.POWER_USAGE_LOW -> ProviderPowerUsage.LOW
+            android.location.provider.ProviderProperties.POWER_USAGE_MEDIUM -> ProviderPowerUsage.MEDIUM
+            android.location.provider.ProviderProperties.POWER_USAGE_HIGH -> ProviderPowerUsage.HIGH
+            else -> ProviderPowerUsage.UNKNOWN
+          },
+          supportsAltitude = properties?.hasAltitudeSupport() ?: false,
+          supportsSpeed = properties?.hasSpeedSupport() ?: false,
+          supportsBearing = properties?.hasBearingSupport() ?: false,
+          requiresSatellite = properties?.hasSatelliteRequirement() ?: false,
+          requiresNetwork = properties?.hasNetworkRequirement() ?: false,
+          requiresCell = properties?.hasCellRequirement() ?: false,
+          hasMonetaryCost = properties?.hasMonetaryCost() ?: false
+        )
+      } else {
+        // LocationProvider throws for some providers without fine location.
+        @Suppress("DEPRECATION")
+        val provider = runCatching { manager.getProvider(name) }.getOrNull()
+        @Suppress("DEPRECATION")
+        ProviderDetails(
+          name = name,
+          enabled = enabled,
+          accuracy = when (provider?.accuracy) {
+            android.location.Criteria.ACCURACY_FINE -> ProviderAccuracy.FINE
+            android.location.Criteria.ACCURACY_COARSE -> ProviderAccuracy.COARSE
+            else -> ProviderAccuracy.UNKNOWN
+          },
+          powerUsage = when (provider?.powerRequirement) {
+            android.location.Criteria.POWER_LOW -> ProviderPowerUsage.LOW
+            android.location.Criteria.POWER_MEDIUM -> ProviderPowerUsage.MEDIUM
+            android.location.Criteria.POWER_HIGH -> ProviderPowerUsage.HIGH
+            else -> ProviderPowerUsage.UNKNOWN
+          },
+          supportsAltitude = provider?.supportsAltitude() ?: false,
+          supportsSpeed = provider?.supportsSpeed() ?: false,
+          supportsBearing = provider?.supportsBearing() ?: false,
+          requiresSatellite = provider?.requiresSatellite() ?: false,
+          requiresNetwork = provider?.requiresNetwork() ?: false,
+          requiresCell = provider?.requiresCell() ?: false,
+          hasMonetaryCost = provider?.hasMonetaryCost() ?: false
+        )
+      }
+    }.toTypedArray()
   }
 
   private fun settingsRequest(priority: LocationPriority, needBle: Boolean): LocationSettingsRequest {
@@ -795,6 +897,8 @@ object LocationEngine {
     .put("stopOnTaskRemoved", android.stopOnTaskRemoved)
     .put("batchSize", options.batchSize)
     .put("batchIntervalMs", options.batchIntervalMs)
+    .put("batchDistance", options.batchDistance)
+    .put("provider", options.provider.name)
     .put("pauseWhenStationary", options.pauseWhenStationary)
 
   fun backgroundRequest(json: JSONObject): LocationRequest {
@@ -811,9 +915,26 @@ object LocationEngine {
     return builder.build()
   }
 
+  fun backgroundProvider(json: JSONObject): LocationProviderChoice =
+    runCatching { LocationProviderChoice.valueOf(json.optString("provider")) }.getOrDefault(LocationProviderChoice.AUTO)
+
+  /** The LocationManager provider and request for background updates without the fused provider. */
+  fun backgroundPlatformRequest(context: Context, json: JSONObject): Pair<String, LocationRequestCompat>? {
+    val accuracy = runCatching { LocationAccuracy.valueOf(json.optString("accuracy")) }.getOrDefault(LocationAccuracy.BEST)
+    val choice = runCatching { LocationPriority.valueOf(json.optString("priority")) }.getOrDefault(LocationPriority.AUTO)
+    val priority = priority(choice, accuracy)
+    val provider = platformProvider(locationManager(context), backgroundProvider(json), priority) ?: return null
+    val builder = LocationRequestCompat.Builder(json.optDouble("intervalMs", 10_000.0).toLong().coerceAtLeast(0))
+      .setQuality(quality(priority))
+    json.optDouble("fastestIntervalMs", 0.0).takeIf { it > 0 }?.let { builder.setMinUpdateIntervalMillis(it.toLong()) }
+    json.optDouble("maxUpdateDelayMs", 0.0).takeIf { it > 0 }?.let { builder.setMaxUpdateDelayMillis(it.toLong()) }
+    return provider to builder.build()
+  }
+
   fun startBackground(options: WatchOptions, android: AndroidBackgroundOptions) {
     val context = context()
     requireForeground(context)
+    val playServices = usesPlayServices(context, options.provider)
     val json = backgroundOptionsJson(options, android)
     if (android.mode == AndroidBackgroundMode.FOREGROUNDSERVICE) {
       if (Build.VERSION.SDK_INT >= 34 &&
@@ -827,8 +948,8 @@ object LocationEngine {
       if (!LocationPermissions.declaredInManifest(context, Manifest.permission.FOREGROUND_SERVICE)) {
         throw LocationException("E_FOREGROUND_SERVICE", "Declare android.permission.FOREGROUND_SERVICE")
       }
-    } else if (!playServicesAvailable(context)) {
-      throw LocationException("E_UNSUPPORTED", "PendingIntent delivery needs Google Play services")
+    } else if (!playServices) {
+      throw LocationException("E_UNSUPPORTED", "PendingIntent delivery needs Google Play services (provider 'auto' or 'playServices')")
     }
     stopBackgroundInternal(context, persist = false)
     LocationStore.setString(context, LocationStore.BACKGROUND_OPTIONS, json.toString())
@@ -953,6 +1074,7 @@ object LocationEngine {
       .setRequestId(region.identifier)
       .setCircularRegion(region.latitude, region.longitude, region.radius.toFloat())
       .setTransitionTypes(transitions)
+      .setNotificationResponsiveness(region.notificationResponsivenessMs.toInt().coerceAtLeast(0))
       .setLoiteringDelay(region.loiteringDelayMs.toInt().coerceAtLeast(0))
       .setExpirationDuration(if (region.expirationMs > 0) region.expirationMs.toLong() else Geofence.NEVER_EXPIRE)
       .build()

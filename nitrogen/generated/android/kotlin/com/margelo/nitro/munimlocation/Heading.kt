@@ -38,6 +38,12 @@ data class Heading(
   val z: Double?,
   @DoNotStrip
   @Keep
+  val conservativeHeadingAccuracy: Double?,
+  @DoNotStrip
+  @Keep
+  val attitude: DoubleArray?,
+  @DoNotStrip
+  @Keep
   val timestamp: Double,
   @DoNotStrip
   @Keep
@@ -54,6 +60,8 @@ data class Heading(
       && Objects.deepEquals(this.x, other.x)
       && Objects.deepEquals(this.y, other.y)
       && Objects.deepEquals(this.z, other.z)
+      && Objects.deepEquals(this.conservativeHeadingAccuracy, other.conservativeHeadingAccuracy)
+      && Objects.deepEquals(this.attitude, other.attitude)
       && Objects.deepEquals(this.timestamp, other.timestamp)
       && Objects.deepEquals(this.source, other.source)
   }
@@ -66,6 +74,8 @@ data class Heading(
       x,
       y,
       z,
+      conservativeHeadingAccuracy,
+      attitude,
       timestamp,
       source
     ).contentDeepHashCode()
@@ -79,8 +89,8 @@ data class Heading(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(magneticHeading: Double, trueHeading: Double, headingAccuracy: Double, x: Double?, y: Double?, z: Double?, timestamp: Double, source: String): Heading {
-      return Heading(magneticHeading, trueHeading, headingAccuracy, x, y, z, timestamp, source)
+    private fun fromCpp(magneticHeading: Double, trueHeading: Double, headingAccuracy: Double, x: Double?, y: Double?, z: Double?, conservativeHeadingAccuracy: Double?, attitude: DoubleArray?, timestamp: Double, source: String): Heading {
+      return Heading(magneticHeading, trueHeading, headingAccuracy, x, y, z, conservativeHeadingAccuracy, attitude, timestamp, source)
     }
   }
 }

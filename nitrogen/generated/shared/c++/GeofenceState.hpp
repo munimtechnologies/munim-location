@@ -29,9 +29,9 @@ namespace margelo::nitro::munimlocation {
    * An enum which can be represented as a JavaScript union (GeofenceState).
    */
   enum class GeofenceState {
-    INSIDE      SWIFT_NAME(inside) = 0,
-    OUTSIDE      SWIFT_NAME(outside) = 1,
-    UNKNOWN      SWIFT_NAME(unknown) = 2,
+    UNKNOWN      SWIFT_NAME(unknown) = 0,
+    INSIDE      SWIFT_NAME(inside) = 1,
+    OUTSIDE      SWIFT_NAME(outside) = 2,
   } CLOSED_ENUM;
 
 } // namespace margelo::nitro::munimlocation
@@ -44,18 +44,18 @@ namespace margelo::nitro {
     static inline margelo::nitro::munimlocation::GeofenceState fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
       std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
       switch (hashString(unionValue.c_str(), unionValue.size())) {
+        case hashString("unknown"): return margelo::nitro::munimlocation::GeofenceState::UNKNOWN;
         case hashString("inside"): return margelo::nitro::munimlocation::GeofenceState::INSIDE;
         case hashString("outside"): return margelo::nitro::munimlocation::GeofenceState::OUTSIDE;
-        case hashString("unknown"): return margelo::nitro::munimlocation::GeofenceState::UNKNOWN;
         default: [[unlikely]]
           throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum GeofenceState - invalid value!");
       }
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, margelo::nitro::munimlocation::GeofenceState arg) {
       switch (arg) {
+        case margelo::nitro::munimlocation::GeofenceState::UNKNOWN: return JSIConverter<std::string>::toJSI(runtime, "unknown");
         case margelo::nitro::munimlocation::GeofenceState::INSIDE: return JSIConverter<std::string>::toJSI(runtime, "inside");
         case margelo::nitro::munimlocation::GeofenceState::OUTSIDE: return JSIConverter<std::string>::toJSI(runtime, "outside");
-        case margelo::nitro::munimlocation::GeofenceState::UNKNOWN: return JSIConverter<std::string>::toJSI(runtime, "unknown");
         default: [[unlikely]]
           throw std::invalid_argument("Cannot convert GeofenceState to JS - invalid value: "
                                     + std::to_string(static_cast<int>(arg)) + "!");
@@ -67,9 +67,9 @@ namespace margelo::nitro {
       }
       std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
       switch (hashString(unionValue.c_str(), unionValue.size())) {
+        case hashString("unknown"):
         case hashString("inside"):
         case hashString("outside"):
-        case hashString("unknown"):
           return true;
         default:
           return false;

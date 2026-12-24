@@ -17,12 +17,12 @@ public extension GeofenceState {
    */
   init?(fromString string: String) {
     switch string {
+      case "unknown":
+        self = .unknown
       case "inside":
         self = .inside
       case "outside":
         self = .outside
-      case "unknown":
-        self = .unknown
       default:
         return nil
     }
@@ -33,12 +33,12 @@ public extension GeofenceState {
    */
   var stringValue: String {
     switch self {
+      case .unknown:
+        return "unknown"
       case .inside:
         return "inside"
       case .outside:
         return "outside"
-      case .unknown:
-        return "unknown"
     }
   }
 }

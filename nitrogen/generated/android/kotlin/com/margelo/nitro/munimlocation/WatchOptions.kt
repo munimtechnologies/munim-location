@@ -71,6 +71,12 @@ data class WatchOptions(
   val batchIntervalMs: Double,
   @DoNotStrip
   @Keep
+  val batchDistance: Double,
+  @DoNotStrip
+  @Keep
+  val provider: LocationProviderChoice,
+  @DoNotStrip
+  @Keep
   val pauseWhenStationary: Boolean
 ) {
   /* primary constructor */
@@ -95,6 +101,8 @@ data class WatchOptions(
       && Objects.deepEquals(this.showsBackgroundLocationIndicator, other.showsBackgroundLocationIndicator)
       && Objects.deepEquals(this.batchSize, other.batchSize)
       && Objects.deepEquals(this.batchIntervalMs, other.batchIntervalMs)
+      && Objects.deepEquals(this.batchDistance, other.batchDistance)
+      && Objects.deepEquals(this.provider, other.provider)
       && Objects.deepEquals(this.pauseWhenStationary, other.pauseWhenStationary)
   }
 
@@ -117,6 +125,8 @@ data class WatchOptions(
       showsBackgroundLocationIndicator,
       batchSize,
       batchIntervalMs,
+      batchDistance,
+      provider,
       pauseWhenStationary
     ).contentDeepHashCode()
   }
@@ -129,8 +139,8 @@ data class WatchOptions(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(accuracy: LocationAccuracy, priority: LocationPriority, distanceFilter: Double, intervalMs: Double, fastestIntervalMs: Double, maxUpdateDelayMs: Double, minUpdateAgeMs: Double, maxUpdates: Double, waitForAccurateLocation: Boolean, granularity: LocationGranularity, activityType: ActivityType, pausesLocationUpdatesAutomatically: Boolean, useLiveUpdates: Boolean, allowsBackgroundLocationUpdates: Boolean, showsBackgroundLocationIndicator: Boolean, batchSize: Double, batchIntervalMs: Double, pauseWhenStationary: Boolean): WatchOptions {
-      return WatchOptions(accuracy, priority, distanceFilter, intervalMs, fastestIntervalMs, maxUpdateDelayMs, minUpdateAgeMs, maxUpdates, waitForAccurateLocation, granularity, activityType, pausesLocationUpdatesAutomatically, useLiveUpdates, allowsBackgroundLocationUpdates, showsBackgroundLocationIndicator, batchSize, batchIntervalMs, pauseWhenStationary)
+    private fun fromCpp(accuracy: LocationAccuracy, priority: LocationPriority, distanceFilter: Double, intervalMs: Double, fastestIntervalMs: Double, maxUpdateDelayMs: Double, minUpdateAgeMs: Double, maxUpdates: Double, waitForAccurateLocation: Boolean, granularity: LocationGranularity, activityType: ActivityType, pausesLocationUpdatesAutomatically: Boolean, useLiveUpdates: Boolean, allowsBackgroundLocationUpdates: Boolean, showsBackgroundLocationIndicator: Boolean, batchSize: Double, batchIntervalMs: Double, batchDistance: Double, provider: LocationProviderChoice, pauseWhenStationary: Boolean): WatchOptions {
+      return WatchOptions(accuracy, priority, distanceFilter, intervalMs, fastestIntervalMs, maxUpdateDelayMs, minUpdateAgeMs, maxUpdates, waitForAccurateLocation, granularity, activityType, pausesLocationUpdatesAutomatically, useLiveUpdates, allowsBackgroundLocationUpdates, showsBackgroundLocationIndicator, batchSize, batchIntervalMs, batchDistance, provider, pauseWhenStationary)
     }
   }
 }

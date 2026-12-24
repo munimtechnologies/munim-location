@@ -35,7 +35,10 @@ data class CurrentPositionOptions(
   val granularity: LocationGranularity,
   @DoNotStrip
   @Keep
-  val durationMs: Double
+  val durationMs: Double,
+  @DoNotStrip
+  @Keep
+  val provider: LocationProviderChoice
 ) {
   /* primary constructor */
 
@@ -48,6 +51,7 @@ data class CurrentPositionOptions(
       && Objects.deepEquals(this.maximumAgeMs, other.maximumAgeMs)
       && Objects.deepEquals(this.granularity, other.granularity)
       && Objects.deepEquals(this.durationMs, other.durationMs)
+      && Objects.deepEquals(this.provider, other.provider)
   }
 
   override fun hashCode(): Int {
@@ -57,7 +61,8 @@ data class CurrentPositionOptions(
       timeoutMs,
       maximumAgeMs,
       granularity,
-      durationMs
+      durationMs,
+      provider
     ).contentDeepHashCode()
   }
 
@@ -69,8 +74,8 @@ data class CurrentPositionOptions(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(accuracy: LocationAccuracy, priority: LocationPriority, timeoutMs: Double, maximumAgeMs: Double, granularity: LocationGranularity, durationMs: Double): CurrentPositionOptions {
-      return CurrentPositionOptions(accuracy, priority, timeoutMs, maximumAgeMs, granularity, durationMs)
+    private fun fromCpp(accuracy: LocationAccuracy, priority: LocationPriority, timeoutMs: Double, maximumAgeMs: Double, granularity: LocationGranularity, durationMs: Double, provider: LocationProviderChoice): CurrentPositionOptions {
+      return CurrentPositionOptions(accuracy, priority, timeoutMs, maximumAgeMs, granularity, durationMs, provider)
     }
   }
 }

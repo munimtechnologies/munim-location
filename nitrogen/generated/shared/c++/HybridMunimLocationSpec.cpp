@@ -30,6 +30,7 @@ namespace margelo::nitro::munimlocation {
       prototype.registerHybridMethod("openLocationSettings", &HybridMunimLocationSpec::openLocationSettings);
       prototype.registerHybridMethod("isLocationServicesEnabled", &HybridMunimLocationSpec::isLocationServicesEnabled);
       prototype.registerHybridMethod("getProviderStatus", &HybridMunimLocationSpec::getProviderStatus);
+      prototype.registerHybridMethod("getProviderDetails", &HybridMunimLocationSpec::getProviderDetails);
       prototype.registerHybridMethod("checkLocationSettings", &HybridMunimLocationSpec::checkLocationSettings);
       prototype.registerHybridMethod("requestLocationSettingsResolution", &HybridMunimLocationSpec::requestLocationSettingsResolution);
       prototype.registerHybridMethod("startServiceSession", &HybridMunimLocationSpec::startServiceSession);
@@ -64,11 +65,14 @@ namespace margelo::nitro::munimlocation {
       prototype.registerHybridMethod("dismissHeadingCalibrationDisplay", &HybridMunimLocationSpec::dismissHeadingCalibrationDisplay);
       prototype.registerHybridMethod("startAltitudeUpdates", &HybridMunimLocationSpec::startAltitudeUpdates);
       prototype.registerHybridMethod("stopAltitudeUpdates", &HybridMunimLocationSpec::stopAltitudeUpdates);
+      prototype.registerHybridMethod("getMslAltitude", &HybridMunimLocationSpec::getMslAltitude);
       prototype.registerHybridMethod("getMotionPermission", &HybridMunimLocationSpec::getMotionPermission);
       prototype.registerHybridMethod("requestMotionPermission", &HybridMunimLocationSpec::requestMotionPermission);
       prototype.registerHybridMethod("startMotionActivityUpdates", &HybridMunimLocationSpec::startMotionActivityUpdates);
       prototype.registerHybridMethod("stopMotionActivityUpdates", &HybridMunimLocationSpec::stopMotionActivityUpdates);
       prototype.registerHybridMethod("getLastMotionActivity", &HybridMunimLocationSpec::getLastMotionActivity);
+      prototype.registerHybridMethod("getCurrentMotionActivity", &HybridMunimLocationSpec::getCurrentMotionActivity);
+      prototype.registerHybridMethod("getMotionActivityHistory", &HybridMunimLocationSpec::getMotionActivityHistory);
       prototype.registerHybridMethod("getGnssInfo", &HybridMunimLocationSpec::getGnssInfo);
       prototype.registerHybridMethod("startGnssUpdates", &HybridMunimLocationSpec::startGnssUpdates);
       prototype.registerHybridMethod("stopGnssUpdates", &HybridMunimLocationSpec::stopGnssUpdates);

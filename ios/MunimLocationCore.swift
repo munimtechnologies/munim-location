@@ -55,6 +55,7 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
     private var expiryTimers: [String: DispatchWorkItem] = [:]
     private var stateWaiters: [String: [(GeofenceState) -> Void]] = [:]
     private var headingWaiters: [Int: (Heading) -> Void] = [:]
+    private var headingFollowsInterface = false
     private var headingRequestedByUser = false
     private var showsHeadingCalibration = true
     private var lastHeading: Heading?
@@ -296,6 +297,18 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// A tap on the system location button. iOS grants when-in-use access
+    /// for this session, after an alert the first time.
+    func locationButtonTapped(_ completion: @escaping (Bool) -> Void) {
+        MunimLocationCore.onMain {
+            if self.isAuthorized {
+                completion(true)
+                return
+            }
+            self.waitForPrompt { completion($0.foreground) }
+        }
+    }
+
     // MARK: - Service sessions (iOS 17/18)
 
     func startServiceSession(authorization: ServiceSessionAuthorization, purposeKey: String) -> String {
@@ -466,6 +479,7 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
             "showsIndicator": options.showsBackgroundLocationIndicator,
             "batchSize": options.batchSize,
             "batchIntervalMs": options.batchIntervalMs,
+            "batchDistance": options.batchDistance,
             "pauseWhenStationary": options.pauseWhenStationary,
         ]
     }
@@ -475,7 +489,8 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
         backgroundBatcher?.flush()
         backgroundBatcher = LocationBatcher(
             size: stored["batchSize"] as? Double ?? 0,
-            intervalMs: stored["batchIntervalMs"] as? Double ?? 0
+            intervalMs: stored["batchIntervalMs"] as? Double ?? 0,
+            distance: stored["batchDistance"] as? Double ?? 0
         ) { locations in
             MunimLocationEvents.shared.emitLocations(.background, watchId: 0, locations)
         }
@@ -525,18 +540,9 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
 
     func startMotionUpdates(_ completion: @escaping (Result<Void, Error>) -> Void) {
         MunimLocationCore.onMain {
-            switch MunimLocationMotion.permission() {
-            case .unavailable:
-                completion(.failure(MunimLocationError.unsupported("Motion activity")))
+            if let error = MunimLocationCore.motionAccessError() {
+                completion(.failure(error))
                 return
-            case .denied, .restricted:
-                completion(.failure(MunimLocationError.make(
-                    "E_MOTION_PERMISSION_DENIED",
-                    "Motion & Fitness access is off for this app (needs NSMotionUsageDescription)"
-                )))
-                return
-            default:
-                break
             }
             MunimLocationMotion.shared.addObserver("js") { activity in
                 MunimLocationEvents.shared.emit("motionActivity", MunimLocationMotion.dict(activity))
@@ -547,6 +553,40 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
 
     func stopMotionUpdates() {
         MunimLocationMotion.shared.removeObserver("js")
+    }
+
+    func currentMotionActivity(timeoutMs: Double, _ completion: @escaping (Result<MotionActivity, Error>) -> Void) {
+        MunimLocationCore.onMain {
+            if let error = MunimLocationCore.motionAccessError() {
+                completion(.failure(error))
+                return
+            }
+            MunimLocationMotion.shared.currentActivity(timeoutMs: timeoutMs, completion)
+        }
+    }
+
+    func motionActivityHistory(from: Double, to: Double, _ completion: @escaping (Result<[MotionActivity], Error>) -> Void) {
+        MunimLocationCore.onMain {
+            if let error = MunimLocationCore.motionAccessError() {
+                completion(.failure(error))
+                return
+            }
+            MunimLocationMotion.shared.history(from: from, to: to, completion)
+        }
+    }
+
+    private static func motionAccessError() -> NSError? {
+        switch MunimLocationMotion.permission() {
+        case .unavailable:
+            return MunimLocationError.unsupported("Motion activity")
+        case .denied, .restricted:
+            return MunimLocationError.make(
+                "E_MOTION_PERMISSION_DENIED",
+                "Motion & Fitness access is off for this app (needs NSMotionUsageDescription)"
+            )
+        default:
+            return nil
+        }
     }
 
     func lastMotionActivity(_ completion: @escaping (MotionActivity?) -> Void) {
@@ -840,6 +880,8 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
         let isBeacon = (meta["kind"] as? String) == "beacon"
         var stateBody: [String: Any] = ["identifier": identifier, "state": state.stringValue, "kind": isBeacon ? "beacon" : "circle"]
         extra.forEach { stateBody[$0.key] = $0.value }
+        // The beacon that satisfied a wildcard (any major / minor) condition.
+        let beacon = extra["beacon"]
         MunimLocationEvents.shared.emit("geofenceState", stateBody)
 
         if let waiters = stateWaiters.removeValue(forKey: identifier) {
@@ -860,14 +902,14 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
                 ? (meta["notifyOnStartIfInside"] as? Bool ?? false)
                 : (meta["notifyOnEntry"] as? Bool ?? true)
             if notify {
-                emitTransition(identifier: identifier, transition: "enter", isBeacon: isBeacon)
+                emitTransition(identifier: identifier, transition: "enter", isBeacon: isBeacon, beacon: beacon)
             }
             if meta["notifyOnDwell"] as? Bool ?? false {
                 let delay = max(0, (meta["loiteringDelayMs"] as? Double ?? 0) / 1000)
                 dwellTimers.removeValue(forKey: identifier)?.cancel()
                 let item = DispatchWorkItem { [weak self] in
                     self?.dwellTimers.removeValue(forKey: identifier)
-                    self?.emitTransition(identifier: identifier, transition: "dwell", isBeacon: isBeacon)
+                    self?.emitTransition(identifier: identifier, transition: "dwell", isBeacon: isBeacon, beacon: beacon)
                 }
                 dwellTimers[identifier] = item
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
@@ -875,18 +917,19 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
         } else if state == .outside {
             dwellTimers.removeValue(forKey: identifier)?.cancel()
             if !first, meta["notifyOnExit"] as? Bool ?? true {
-                emitTransition(identifier: identifier, transition: "exit", isBeacon: isBeacon)
+                emitTransition(identifier: identifier, transition: "exit", isBeacon: isBeacon, beacon: beacon)
             }
         }
     }
 
-    private func emitTransition(identifier: String, transition: String, isBeacon: Bool) {
+    private func emitTransition(identifier: String, transition: String, isBeacon: Bool, beacon: Any?) {
         var body: [String: Any] = [
             "identifier": identifier,
             "transition": transition,
             "kind": isBeacon ? "beacon" : "circle",
             "timestamp": MunimLocationConvert.nowMs(),
         ]
+        body["beacon"] = beacon
         if let location = authManager.location {
             body["location"] = MunimLocationConvert.dict(location)
         }
@@ -996,8 +1039,44 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
 
     private func configureHeading(_ options: HeadingOptions) {
         headingManager.headingFilter = options.headingFilter > 0 ? options.headingFilter : kCLHeadingFilterNone
-        headingManager.headingOrientation = MunimLocationConvert.headingOrientation(options.orientation)
         showsHeadingCalibration = options.showsCalibrationDisplay
+        headingFollowsInterface = options.orientation == .interface
+        if headingFollowsInterface {
+            followInterfaceOrientation()
+            return
+        }
+#if compiler(>=6.4)
+        if #available(iOS 27.0, *) { headingManager.headingBody = nil }
+#endif
+        headingManager.headingOrientation = MunimLocationConvert.headingOrientation(options.orientation)
+    }
+
+    /// `orientation: 'interface'`. iOS 27 tracks the window's view itself
+    /// (`headingBody`); before that the interface orientation is copied over,
+    /// again with every heading since turning the device changes both.
+    private func followInterfaceOrientation() {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else { return }
+#if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+            let window = scene.windows.first { $0.isKeyWindow } ?? scene.windows.first
+            if let view = window?.rootViewController?.view {
+                if headingManager.headingBody !== view { headingManager.headingBody = view }
+                return
+            }
+        }
+#endif
+        let orientation: CLDeviceOrientation
+        switch scene.interfaceOrientation {
+        // UIInterfaceOrientation names the landscape sides the other way round.
+        case .landscapeLeft: orientation = .landscapeRight
+        case .landscapeRight: orientation = .landscapeLeft
+        case .portraitUpsideDown: orientation = .portraitUpsideDown
+        default: orientation = .portrait
+        }
+        if headingManager.headingOrientation != orientation {
+            headingManager.headingOrientation = orientation
+        }
     }
 
     func stopHeading() {
@@ -1204,7 +1283,13 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
                 }
                 if #available(iOS 18.0, *) { serviceSession = true }
                 var locationPush = false
-                if #available(iOS 15.0, *) { locationPush = true }
+                var systemLocationButton = false
+                if #available(iOS 15.0, *) {
+                    locationPush = true
+                    systemLocationButton = true
+                }
+                var widgetUpdates = false
+                if #available(iOS 14.0, *) { widgetUpdates = self.authManager.isAuthorizedForWidgetUpdates }
                 completion(LocationCapabilities(
                     platform: "ios",
                     osVersion: UIDevice.current.systemVersion,
@@ -1234,7 +1319,12 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
                     backgroundLocationModeEnabled: self.backgroundModeEnabled,
                     locationPushAvailable: locationPush,
                     motionActivityAvailable: MunimLocationMotion.available,
-                    gnssAntennaInfoAvailable: false
+                    gnssAntennaInfoAvailable: false,
+                    motionActivityHistoryAvailable: MunimLocationMotion.available,
+                    mslAltitudeConversionAvailable: false,
+                    systemLocationButtonAvailable: systemLocationButton,
+                    widgetUpdatesAuthorized: widgetUpdates,
+                    maxGeofenceRadius: self.monitoringManager.maximumRegionMonitoringDistance
                 ))
             }
         }
@@ -1337,6 +1427,7 @@ final class MunimLocationCore: NSObject, CLLocationManagerDelegate {
         guard newHeading.headingAccuracy >= 0 || newHeading.magneticHeading >= 0 else { return }
         let heading = MunimLocationConvert.heading(newHeading)
         lastHeading = heading
+        if headingFollowsInterface { followInterfaceOrientation() }
         if !headingWaiters.isEmpty {
             let waiters = headingWaiters
             headingWaiters.removeAll()
@@ -1470,12 +1561,21 @@ private actor MonitorEngine {
                     var extra: [String: Any] = ["timestamp": event.date.timeIntervalSince1970 * 1000]
                     if #available(iOS 18.0, *) {
                         extra["authorizationDenied"] = event.authorizationDenied
+                        extra["authorizationDeniedGlobally"] = event.authorizationDeniedGlobally
+                        extra["authorizationRestricted"] = event.authorizationRestricted
+                        extra["authorizationRequestInProgress"] = event.authorizationRequestInProgress
                         extra["insufficientlyInUse"] = event.insufficientlyInUse
                         extra["accuracyLimited"] = event.accuracyLimited
                         extra["conditionLimitExceeded"] = event.conditionLimitExceeded
                         extra["conditionUnsupported"] = event.conditionUnsupported
                         extra["persistenceUnavailable"] = event.persistenceUnavailable
                         extra["serviceSessionRequired"] = event.serviceSessionRequired
+                    }
+                    if let beacon = event.refinement as? CLMonitor.BeaconIdentityCondition {
+                        var identity: [String: Any] = ["uuid": beacon.uuid.uuidString]
+                        identity["major"] = beacon.major.map { Int($0) }
+                        identity["minor"] = beacon.minor.map { Int($0) }
+                        extra["beacon"] = identity
                     }
                     handler(event.identifier, MunimLocationCore.geofenceState(event.state), extra)
                 }
@@ -1515,7 +1615,8 @@ private final class WatchSession: NSObject, CLLocationManagerDelegate {
     private var gate: StationaryGate?
     private lazy var batcher = LocationBatcher(
         size: options.batchSize,
-        intervalMs: options.batchIntervalMs
+        intervalMs: options.batchIntervalMs,
+        distance: options.batchDistance
     ) { [id = self.id] locations in
         MunimLocationEvents.shared.emitLocations(.watch, watchId: id, locations)
     }
@@ -1684,22 +1785,28 @@ private final class WatchSession: NSObject, CLLocationManagerDelegate {
 // MARK: - Delivery batching
 
 /// Buffers fixes and hands them on in batches: once `size` fixes are
-/// buffered, or `intervalMs` after the first buffered fix. With neither set
-/// every delivery passes straight through. Main thread only.
+/// buffered, `intervalMs` after the first buffered fix, or once the fixes
+/// cover `distance` metres of travel. With none set every delivery passes
+/// straight through. Main thread only.
 final class LocationBatcher {
     private let size: Int
     private let interval: TimeInterval
+    private let distance: Double
+    private var travelled = 0.0
+    /// Last fix seen, also across batches, so no leg between two is lost.
+    private var previous: CLLocation?
     private var buffer: [CLLocation] = []
     private var timer: DispatchWorkItem?
     private let output: ([CLLocation]) -> Void
 
-    init(size: Double, intervalMs: Double, output: @escaping ([CLLocation]) -> Void) {
+    init(size: Double, intervalMs: Double, distance: Double, output: @escaping ([CLLocation]) -> Void) {
         self.size = size > 1 ? Int(size) : 0
         self.interval = intervalMs > 0 ? intervalMs / 1000 : 0
+        self.distance = max(0, distance)
         self.output = output
     }
 
-    var enabled: Bool { size > 0 || interval > 0 }
+    var enabled: Bool { size > 0 || interval > 0 || distance > 0 }
 
     func add(_ locations: [CLLocation]) {
         guard enabled else {
@@ -1707,7 +1814,13 @@ final class LocationBatcher {
             return
         }
         buffer.append(contentsOf: locations)
-        if size > 0, buffer.count >= size {
+        if distance > 0 {
+            for location in locations {
+                if let previous { travelled += location.distance(from: previous) }
+                previous = location
+            }
+        }
+        if (size > 0 && buffer.count >= size) || (distance > 0 && travelled >= distance) {
             flush()
             return
         }
@@ -1724,6 +1837,7 @@ final class LocationBatcher {
     func flush() {
         timer?.cancel()
         timer = nil
+        travelled = 0
         guard !buffer.isEmpty else { return }
         let batch = buffer
         buffer.removeAll(keepingCapacity: true)

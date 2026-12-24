@@ -25,6 +25,8 @@ namespace margelo::nitro::munimlocation { enum class AccuracyAuthorization; }
 namespace margelo::nitro::munimlocation { enum class AndroidLocationPermission; }
 // Forward declaration of `ProviderStatus` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct ProviderStatus; }
+// Forward declaration of `ProviderDetails` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct ProviderDetails; }
 // Forward declaration of `LocationSettingsResult` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct LocationSettingsResult; }
 // Forward declaration of `LocationPriority` to properly resolve imports.
@@ -51,6 +53,8 @@ namespace margelo::nitro::munimlocation { struct BeaconConstraint; }
 namespace margelo::nitro::munimlocation { struct HeadingOptions; }
 // Forward declaration of `Heading` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct Heading; }
+// Forward declaration of `MslAltitude` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct MslAltitude; }
 // Forward declaration of `MotionPermission` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class MotionPermission; }
 // Forward declaration of `MotionActivity` to properly resolve imports.
@@ -78,6 +82,7 @@ namespace margelo::nitro::munimlocation { struct LocationCapabilities; }
 #include "AccuracyAuthorization.hpp"
 #include "AndroidLocationPermission.hpp"
 #include "ProviderStatus.hpp"
+#include "ProviderDetails.hpp"
 #include "LocationSettingsResult.hpp"
 #include "LocationPriority.hpp"
 #include "ServiceSessionAuthorization.hpp"
@@ -92,6 +97,7 @@ namespace margelo::nitro::munimlocation { struct LocationCapabilities; }
 #include "BeaconConstraint.hpp"
 #include "HeadingOptions.hpp"
 #include "Heading.hpp"
+#include "MslAltitude.hpp"
 #include "MotionPermission.hpp"
 #include "MotionActivity.hpp"
 #include "GnssInfo.hpp"
@@ -148,6 +154,7 @@ namespace margelo::nitro::munimlocation {
       virtual std::shared_ptr<Promise<bool>> openLocationSettings() = 0;
       virtual std::shared_ptr<Promise<bool>> isLocationServicesEnabled() = 0;
       virtual std::shared_ptr<Promise<ProviderStatus>> getProviderStatus() = 0;
+      virtual std::shared_ptr<Promise<std::vector<ProviderDetails>>> getProviderDetails() = 0;
       virtual std::shared_ptr<Promise<LocationSettingsResult>> checkLocationSettings(LocationPriority priority, bool needBle) = 0;
       virtual std::shared_ptr<Promise<bool>> requestLocationSettingsResolution(LocationPriority priority, bool needBle) = 0;
       virtual std::string startServiceSession(ServiceSessionAuthorization authorization, const std::string& fullAccuracyPurposeKey) = 0;
@@ -182,11 +189,14 @@ namespace margelo::nitro::munimlocation {
       virtual void dismissHeadingCalibrationDisplay() = 0;
       virtual void startAltitudeUpdates(bool absolute) = 0;
       virtual void stopAltitudeUpdates() = 0;
+      virtual std::shared_ptr<Promise<MslAltitude>> getMslAltitude(double latitude, double longitude, double ellipsoidalAltitude, double verticalAccuracy) = 0;
       virtual std::shared_ptr<Promise<MotionPermission>> getMotionPermission() = 0;
       virtual std::shared_ptr<Promise<MotionPermission>> requestMotionPermission() = 0;
       virtual std::shared_ptr<Promise<void>> startMotionActivityUpdates() = 0;
       virtual void stopMotionActivityUpdates() = 0;
       virtual std::shared_ptr<Promise<std::optional<MotionActivity>>> getLastMotionActivity() = 0;
+      virtual std::shared_ptr<Promise<MotionActivity>> getCurrentMotionActivity(double timeoutMs) = 0;
+      virtual std::shared_ptr<Promise<std::vector<MotionActivity>>> getMotionActivityHistory(double fromMs, double toMs) = 0;
       virtual std::shared_ptr<Promise<GnssInfo>> getGnssInfo() = 0;
       virtual std::shared_ptr<Promise<void>> startGnssUpdates(const GnssOptions& options) = 0;
       virtual void stopGnssUpdates() = 0;

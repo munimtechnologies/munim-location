@@ -26,7 +26,16 @@ data class GeocodeOptions(
   val maxResults: Double,
   @DoNotStrip
   @Keep
-  val provider: GeocodingProvider
+  val provider: GeocodingProvider,
+  @DoNotStrip
+  @Keep
+  val regionLatitude: Double,
+  @DoNotStrip
+  @Keep
+  val regionLongitude: Double,
+  @DoNotStrip
+  @Keep
+  val regionRadius: Double
 ) {
   /* primary constructor */
 
@@ -36,13 +45,19 @@ data class GeocodeOptions(
     return Objects.deepEquals(this.locale, other.locale)
       && Objects.deepEquals(this.maxResults, other.maxResults)
       && Objects.deepEquals(this.provider, other.provider)
+      && Objects.deepEquals(this.regionLatitude, other.regionLatitude)
+      && Objects.deepEquals(this.regionLongitude, other.regionLongitude)
+      && Objects.deepEquals(this.regionRadius, other.regionRadius)
   }
 
   override fun hashCode(): Int {
     return arrayOf<Any?>(
       locale,
       maxResults,
-      provider
+      provider,
+      regionLatitude,
+      regionLongitude,
+      regionRadius
     ).contentDeepHashCode()
   }
 
@@ -54,8 +69,8 @@ data class GeocodeOptions(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(locale: String, maxResults: Double, provider: GeocodingProvider): GeocodeOptions {
-      return GeocodeOptions(locale, maxResults, provider)
+    private fun fromCpp(locale: String, maxResults: Double, provider: GeocodingProvider, regionLatitude: Double, regionLongitude: Double, regionRadius: Double): GeocodeOptions {
+      return GeocodeOptions(locale, maxResults, provider, regionLatitude, regionLongitude, regionRadius)
     }
   }
 }

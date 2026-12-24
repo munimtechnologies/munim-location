@@ -36,10 +36,14 @@ namespace margelo::nitro::munimlocation { enum class GeocodingProvider; }
 namespace margelo::nitro::munimlocation { struct GeofenceRegion; }
 // Forward declaration of `GeofenceState` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class GeofenceState; }
+// Forward declaration of `GnssCapability` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class GnssCapability; }
 // Forward declaration of `GnssInfo` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct GnssInfo; }
 // Forward declaration of `GnssOptions` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct GnssOptions; }
+// Forward declaration of `GnssSignalType` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct GnssSignalType; }
 // Forward declaration of `HeadingOptions` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct HeadingOptions; }
 // Forward declaration of `HeadingOrientation` to properly resolve imports.
@@ -60,6 +64,8 @@ namespace margelo::nitro::munimlocation { struct LocationCapabilities; }
 namespace margelo::nitro::munimlocation { enum class LocationGranularity; }
 // Forward declaration of `LocationPriority` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class LocationPriority; }
+// Forward declaration of `LocationProviderChoice` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class LocationProviderChoice; }
 // Forward declaration of `LocationSettingsResult` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct LocationSettingsResult; }
 // Forward declaration of `Location` to properly resolve imports.
@@ -74,8 +80,16 @@ namespace margelo::nitro::munimlocation { struct MotionActivity; }
 namespace margelo::nitro::munimlocation { enum class MotionConfidence; }
 // Forward declaration of `MotionPermission` to properly resolve imports.
 namespace margelo::nitro::munimlocation { enum class MotionPermission; }
+// Forward declaration of `MslAltitude` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct MslAltitude; }
 // Forward declaration of `PermissionStatus` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct PermissionStatus; }
+// Forward declaration of `ProviderAccuracy` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class ProviderAccuracy; }
+// Forward declaration of `ProviderDetails` to properly resolve imports.
+namespace margelo::nitro::munimlocation { struct ProviderDetails; }
+// Forward declaration of `ProviderPowerUsage` to properly resolve imports.
+namespace margelo::nitro::munimlocation { enum class ProviderPowerUsage; }
 // Forward declaration of `ProviderStatus` to properly resolve imports.
 namespace margelo::nitro::munimlocation { struct ProviderStatus; }
 // Forward declaration of `ServiceSessionAuthorization` to properly resolve imports.
@@ -98,8 +112,10 @@ namespace margelo::nitro::munimlocation { struct WatchOptions; }
 #include "GeocodingProvider.hpp"
 #include "GeofenceRegion.hpp"
 #include "GeofenceState.hpp"
+#include "GnssCapability.hpp"
 #include "GnssInfo.hpp"
 #include "GnssOptions.hpp"
+#include "GnssSignalType.hpp"
 #include "Heading.hpp"
 #include "HeadingOptions.hpp"
 #include "HeadingOrientation.hpp"
@@ -111,13 +127,18 @@ namespace margelo::nitro::munimlocation { struct WatchOptions; }
 #include "LocationCapabilities.hpp"
 #include "LocationGranularity.hpp"
 #include "LocationPriority.hpp"
+#include "LocationProviderChoice.hpp"
 #include "LocationSettingsResult.hpp"
 #include "MockLocation.hpp"
 #include "MotionActivity.hpp"
 #include "MotionActivityType.hpp"
 #include "MotionConfidence.hpp"
 #include "MotionPermission.hpp"
+#include "MslAltitude.hpp"
 #include "PermissionStatus.hpp"
+#include "ProviderAccuracy.hpp"
+#include "ProviderDetails.hpp"
+#include "ProviderPowerUsage.hpp"
 #include "ProviderStatus.hpp"
 #include "ServiceSessionAuthorization.hpp"
 #include "WatchOptions.hpp"

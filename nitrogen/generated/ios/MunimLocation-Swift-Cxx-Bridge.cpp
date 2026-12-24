@@ -78,6 +78,14 @@ namespace margelo::nitro::munimlocation::bridge::swift {
     };
   }
   
+  // pragma MARK: std::function<void(const std::vector<ProviderDetails>& /* result */)>
+  Func_void_std__vector_ProviderDetails_ create_Func_void_std__vector_ProviderDetails_(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = MunimLocation::Func_void_std__vector_ProviderDetails_::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const std::vector<ProviderDetails>& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
   // pragma MARK: std::function<void(const LocationSettingsResult& /* result */)>
   Func_void_LocationSettingsResult create_Func_void_LocationSettingsResult(void* NON_NULL swiftClosureWrapper) noexcept {
     auto swiftClosure = MunimLocation::Func_void_LocationSettingsResult::fromUnsafe(swiftClosureWrapper);
@@ -126,6 +134,14 @@ namespace margelo::nitro::munimlocation::bridge::swift {
     };
   }
   
+  // pragma MARK: std::function<void(const MslAltitude& /* result */)>
+  Func_void_MslAltitude create_Func_void_MslAltitude(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = MunimLocation::Func_void_MslAltitude::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const MslAltitude& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
   // pragma MARK: std::function<void(MotionPermission /* result */)>
   Func_void_MotionPermission create_Func_void_MotionPermission(void* NON_NULL swiftClosureWrapper) noexcept {
     auto swiftClosure = MunimLocation::Func_void_MotionPermission::fromUnsafe(swiftClosureWrapper);
@@ -138,6 +154,22 @@ namespace margelo::nitro::munimlocation::bridge::swift {
   Func_void_std__optional_MotionActivity_ create_Func_void_std__optional_MotionActivity_(void* NON_NULL swiftClosureWrapper) noexcept {
     auto swiftClosure = MunimLocation::Func_void_std__optional_MotionActivity_::fromUnsafe(swiftClosureWrapper);
     return [swiftClosure = std::move(swiftClosure)](const std::optional<MotionActivity>& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
+  // pragma MARK: std::function<void(const MotionActivity& /* result */)>
+  Func_void_MotionActivity create_Func_void_MotionActivity(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = MunimLocation::Func_void_MotionActivity::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const MotionActivity& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
+  // pragma MARK: std::function<void(const std::vector<MotionActivity>& /* result */)>
+  Func_void_std__vector_MotionActivity_ create_Func_void_std__vector_MotionActivity_(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = MunimLocation::Func_void_std__vector_MotionActivity_::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const std::vector<MotionActivity>& result) mutable -> void {
       swiftClosure.call(result);
     };
   }

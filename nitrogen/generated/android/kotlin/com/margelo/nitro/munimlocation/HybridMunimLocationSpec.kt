@@ -106,6 +106,10 @@ abstract class HybridMunimLocationSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
+  abstract fun getProviderDetails(): Promise<Array<ProviderDetails>>
+  
+  @DoNotStrip
+  @Keep
   abstract fun checkLocationSettings(priority: LocationPriority, needBle: Boolean): Promise<LocationSettingsResult>
   
   @DoNotStrip
@@ -242,6 +246,10 @@ abstract class HybridMunimLocationSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
+  abstract fun getMslAltitude(latitude: Double, longitude: Double, ellipsoidalAltitude: Double, verticalAccuracy: Double): Promise<MslAltitude>
+  
+  @DoNotStrip
+  @Keep
   abstract fun getMotionPermission(): Promise<MotionPermission>
   
   @DoNotStrip
@@ -259,6 +267,14 @@ abstract class HybridMunimLocationSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun getLastMotionActivity(): Promise<MotionActivity?>
+  
+  @DoNotStrip
+  @Keep
+  abstract fun getCurrentMotionActivity(timeoutMs: Double): Promise<MotionActivity>
+  
+  @DoNotStrip
+  @Keep
+  abstract fun getMotionActivityHistory(fromMs: Double, toMs: Double): Promise<Array<MotionActivity>>
   
   @DoNotStrip
   @Keep
