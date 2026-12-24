@@ -150,6 +150,12 @@ export async function runChecks(
   await check('isLocationServicesEnabled', () => Location.isLocationServicesEnabled())
   await check('getProviderStatus', () => Location.getProviderStatus())
   await check('checkLocationSettings', () => Location.checkLocationSettings())
+  await check('getProviderDetails', async () => {
+    const providers = await Location.getProviderDetails()
+    if (ios) expect(providers.length === 0, 'iOS has no providers to list')
+    else expect(providers.some(provider => provider.name === 'passive'), 'no passive provider')
+    return providers
+  })
   await check('shouldShowRationale', async () => ({
     fine: Location.shouldShowRationale('fine'),
     background: Location.shouldShowRationale('background'),
@@ -210,6 +216,44 @@ export async function runChecks(
     })
     expect(Math.abs(location.latitude) <= 90, 'latitude out of range')
     return location
+  })
+  await check('mean sea level and ellipsoidal altitude', async () => {
+    needsGrant()
+    const location = await Location.getCurrentPosition({ accuracy: 'best', timeoutMs: 25000 })
+    if (location.altitude === undefined) throw new Skip('the fix has no altitude')
+    expect(location.ellipsoidalAltitude !== undefined, 'ellipsoidalAltitude missing')
+    if (android && !capabilities?.mslAltitudeConversionAvailable && location.mslAltitude === undefined) {
+      throw new Skip('altitude conversion needs Android 14')
+    }
+    const msl = await Location.getMslAltitude(location)
+    // The geoid is at most ~106 m away from the ellipsoid.
+    const separation = location.ellipsoidalAltitude! - msl.altitude
+    expect(Math.abs(separation) < 110, `geoid separation ${separation}`)
+    return { msl, ellipsoidal: location.ellipsoidalAltitude, separation }
+  })
+  await check('getCurrentPosition (provider: gps / playServices)', async () => {
+    if (!android) throw new Skip('Android only')
+    needsGrant()
+    const status = await Location.getProviderStatus()
+    if (status.networkEnabled) {
+      const network = await Location.getCurrentPosition({ provider: 'network', timeoutMs: 20000, maximumAgeMs: 600000 })
+      expect(network.provider === 'network', `provider ${network.provider}`)
+    }
+    if (!capabilities?.fusedLocationAvailable) return 'network only (no Play services)'
+    const fused = await Location.getCurrentPosition({ provider: 'playServices', accuracy: 'hundredMeters' })
+    return { network: status.networkEnabled, fused: fused.provider }
+  })
+  await check('geolocation.getCurrentPosition (web API)', async () => {
+    needsGrant()
+    const position = await new Promise<Location.GeolocationPosition>((resolve, reject) =>
+      Location.geolocation.getCurrentPosition(
+        resolve,
+        error => reject(new Error(`${error.code}: ${error.message}`)),
+        { timeout: 25000, maximumAge: 60000 },
+      ),
+    )
+    expect(Math.abs(position.coords.latitude) <= 90, 'latitude out of range')
+    return position
   })
   await check('getCurrentPosition (maximumAge cache)', async () => {
     needsGrant()
@@ -398,6 +442,32 @@ export async function runChecks(
     return { events: activities.length, last: last ?? 'none yet' }
   })
 
+  await check('getCurrentMotionActivity', async () => {
+    const motion = await Location.getMotionPermission()
+    if (motion !== 'granted') throw new Skip(`needs motion permission (${motion})`)
+    return Location.getCurrentMotionActivity({ timeoutMs: 20000 })
+  })
+  await check('getMotionActivityHistory (24 h)', async () => {
+    const range = { from: Date.now() - 24 * 3600 * 1000 }
+    if (android) {
+      try {
+        await Location.getMotionActivityHistory(range)
+      } catch (error) {
+        expect((error as Location.LocationError).code === 'E_UNSUPPORTED', 'expected E_UNSUPPORTED')
+        return 'unsupported on Android (expected)'
+      }
+      throw new Error('Android motion history should be unsupported')
+    }
+    const motion = await Location.getMotionPermission()
+    if (motion !== 'granted') throw new Skip(`needs motion permission (${motion})`)
+    const history = await Location.getMotionActivityHistory(range)
+    expect(
+      history.every((activity, index) => index === 0 || activity.timestamp >= history[index - 1]!.timestamp),
+      'history is not in order'
+    )
+    return { count: history.length, last: history[history.length - 1] }
+  })
+
   // ---------- Background ----------
   await check('startSignificantLocationChanges / stop', async () => {
     needsGrant()
@@ -519,6 +589,22 @@ export async function runChecks(
     expect(events.length > 0, 'no heading events')
     return { count: events.length, last: events[events.length - 1] }
   })
+  await check('heading follows the interface orientation (2 s)', async () => {
+    if (!capabilities?.headingAvailable) throw new Skip('no compass')
+    const events = await collect(
+      'heading',
+      2000,
+      () => Location.startHeadingUpdates({ headingFilter: 0, orientation: 'interface' }),
+      () => Location.stopHeadingUpdates()
+    )
+    expect(events.length > 0, 'no heading events')
+    return { count: events.length, last: events[events.length - 1] }
+  })
+  await check('two getCurrentHeading calls at once', async () => {
+    if (!capabilities?.headingAvailable) throw new Skip('no compass')
+    const both = await Promise.all([Location.getCurrentHeading(8000), Location.getCurrentHeading(8000)])
+    return both.map(heading => heading.magneticHeading)
+  })
   await check('subscribeToHeading / remove (3 s)', async () => {
     if (!capabilities?.headingAvailable) throw new Skip('no compass')
     const headings: Location.Heading[] = []
@@ -607,6 +693,16 @@ export async function runChecks(
     )
     expect(found.length > 0, 'no reverse geocode results')
     return found[0]
+  })
+  await check('geocode in a region', async () => {
+    if (!Location.isGeocoderAvailable()) throw new Skip('no geocoder')
+    // A name many cities share; the area decides which one is meant.
+    const region = { latitude: 37.7749, longitude: -122.4194, radius: 20000 }
+    const [found] = await Location.geocode('Market Street', { region, maxResults: 1, locale: 'en-US' })
+    expect(found?.latitude !== undefined && found.longitude !== undefined, 'no result')
+    const distance = Location.getDistance(region, { latitude: found!.latitude!, longitude: found!.longitude! })
+    expect(distance < 100000, `result is ${Math.round(distance / 1000)} km away`)
+    return found
   })
   await check('geocode (CLGeocoder provider)', async () => {
     if (!ios) throw new Skip('iOS only')

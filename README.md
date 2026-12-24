@@ -105,6 +105,7 @@ Add the config plugin to `app.json`:
 | `isAndroidBackgroundLocationEnabled` | `false` | Adds `ACCESS_BACKGROUND_LOCATION`. |
 | `isAndroidForegroundServiceEnabled` | same as background | Adds `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`. |
 | `isAndroidActivityRecognitionEnabled` | `false` | Adds `ACTIVITY_RECOGNITION` (and the Play services permission for Android 9 and below) for motion activity and `pauseWhenStationary`. |
+| `isAndroidLocationButtonEnabled` | `false` | Adds `USE_LOCATION_BUTTON`, which Android 17's system [`LocationButton`](#locationbutton) needs (without it the plain button is shown). |
 | `androidBootReceiver` | `false` | Adds `RECEIVE_BOOT_COMPLETED` so tracking and geofences resume after reboot. |
 | `androidNotificationTitle`, `androidNotificationText`, `androidNotificationChannelId`, `androidNotificationChannelName`, `androidNotificationIcon`, `androidNotificationColor` | built-in | Foreground-service notification defaults (manifest meta-data). Per-call `startBackgroundUpdates({ android })` values win. |
 
@@ -162,6 +163,8 @@ The library does not merge location permissions into your app. Declare only what
 <!-- Motion activity and pauseWhenStationary (Android 10+ runtime / 9 and below install-time) -->
 <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />
+<!-- LocationButton: the system-drawn button on Android 17+ -->
+<uses-permission android:name="android.permission.USE_LOCATION_BUTTON" />
 ```
 
 The library manifest declares its own components: the `location`-type foreground service, the Headless JS service, the PendingIntent receiver, and the boot receiver (which only fires when your app holds `RECEIVE_BOOT_COMPLETED`). It also adds `WAKE_LOCK` for Headless JS.
@@ -170,7 +173,7 @@ The library manifest declares its own components: the `location`-type foreground
 
 Android 14+ refuses a `location` foreground service without `FOREGROUND_SERVICE_LOCATION` and a granted location permission; `startBackgroundUpdates()` checks the manifest first and rejects with `E_FOREGROUND_SERVICE`. Google Play asks apps that declare `ACCESS_BACKGROUND_LOCATION` or a `location` foreground service to justify it in the Play Console.
 
-**Build defaults.** The Android library compiles against `compileSdk` 37 with `minSdk` 24, matching React Native 0.88 (AGP 9.2, Kotlin 2.2), and depends on `com.google.android.gms:play-services-location`. An app's `rootProject.ext` values (`compileSdkVersion`, `minSdkVersion`, `targetSdkVersion`, `ndkVersion`) override them. Without Google Play services the package falls back to `LocationManager` for positions; geofencing, the settings dialog, and the fused orientation provider need Google Play services.
+**Build defaults.** The Android library compiles against `compileSdk` 37 with `minSdk` 24, matching React Native 0.89 (AGP 9.2), and depends on `com.google.android.gms:play-services-location`. An app's `rootProject.ext` values (`compileSdkVersion`, `minSdkVersion`, `targetSdkVersion`, `ndkVersion`) override them. Without Google Play services the package falls back to `LocationManager` for positions; geofencing, the settings dialog, and the fused orientation provider need Google Play services.
 
 ## Table of contents
 
@@ -203,6 +206,8 @@ Android 14+ refuses a `location` foreground service without `FOREGROUND_SERVICE_
 
 - 🔐 **Foreground and Background Permission**: When-in-use and always flows, including the iOS provisional-always flow and the Android 10/11+ background flow (the system settings page on Android 11+)
 - 🎯 **Precise vs Approximate**: iOS accuracy authorization and `requestTemporaryFullAccuracy(purposeKey)`, Android fine vs coarse
+- 🔘 **System Location Button**: `<LocationButton>` renders `CLLocationButton` (iOS 15+) or Android 17's system button, which grant access for the session without the usual dialog; a plain button elsewhere
+- 🪝 **React Hooks**: `useForegroundPermission()`, `useBackgroundPermission()`, `useMotionPermission()`
 - 💬 **Rationale and Settings**: `shouldShowRationale()`, `openAppSettings()`, `openLocationSettings()`
 - 🛰️ **Services and Providers**: system switch, GPS / network / passive / fused provider status, airplane mode
 - 🧰 **Android Settings Resolution**: `checkLocationSettings()` and the Google Play services "turn on location" dialog
@@ -215,9 +220,11 @@ Android 14+ refuses a `location` foreground service without `FOREGROUND_SERVICE_
 - 🎚️ **expo-location Presets**: `Accuracy.Low` / `Balanced` / `High` (and `Lowest`, `Highest`, `BestForNavigation`), plus `subscribeToPosition()` / `subscribeToHeading()` handles with `remove()`
 - 🔁 **Continuous Updates**: distance filter, interval, fastest interval, batching (`maxUpdateDelayMs`), max update age, update count, granularity, iOS activity type and auto-pause
 - ✨ **iOS 17+ Live Updates**: `CLLocationUpdate.liveUpdates` with stationary and accuracy diagnostics
-- 🔋 **Native Batching**: `batchSize` / `batchIntervalMs` buffer fixes natively and wake JavaScript once per batch (`subscribeToPositionBatches()`, `flushLocations()`); fixes cross the bridge as typed structs, never JSON
+- 🎛️ **Location Source (Android)**: `provider` picks Google Play services, the platform's best provider, or exactly `gps` / `network` / `fused` / `passive`
+- 🌐 **Web Geolocation API**: `geolocation` (and `installGeolocationPolyfill()` for `navigator.geolocation`) for code written for the web or `@react-native-community/geolocation`
+- 🔋 **Native Batching**: `batchSize` / `batchIntervalMs` / `batchDistance` buffer fixes natively and wake JavaScript once per batch (`subscribeToPositionBatches()`, `flushLocations()`); fixes cross the bridge as typed structs, never JSON
 - 🛑 **Pause When Stationary**: `pauseWhenStationary` drops watches and background updates to a low-power request while the motion coprocessor says the device is still, and restores them when it moves
-- 📦 **Full Location Object**: altitude (ellipsoidal on iOS 15+, MSL on Android 14+), vertical / speed / course accuracy, floor, provider, elapsed realtime, satellite count, mock and simulated flags
+- 📦 **Full Location Object**: altitude (ellipsoidal and mean sea level, with `getMslAltitude()` to convert on Android 14+), vertical / speed / course accuracy, floor, provider, elapsed realtime, satellite count, mock and simulated flags
 
 ### Background and Terminated Delivery
 
@@ -230,18 +237,18 @@ Android 14+ refuses a `location` foreground service without `FOREGROUND_SERVICE_
 ### Regions
 
 - 🗺️ **Geofencing**: circular regions with enter / exit / dwell, initial state, expiration, monitored-region list, state queries, and limits (iOS 17+ uses `CLMonitor`)
-- 📡 **iBeacon (iOS)**: ranging and region monitoring
+- 📡 **iBeacon (iOS)**: ranging and region monitoring, with the `major` / `minor` of the beacon that was seen (iOS 17+)
 
 ### Heading, Motion, and GNSS
 
-- 🧭 **Compass**: magnetic and true heading, accuracy, heading filter, device orientation, iOS calibration overlay; Android Fused Orientation Provider (13+) or rotation-vector sensor
+- 🧭 **Compass**: magnetic and true heading, accuracy, heading filter, device orientation (or `interface`, which follows the rotation of your UI), iOS calibration overlay; Android Fused Orientation Provider (13+) or rotation-vector sensor
 - ⛰️ **Altimeter**: iOS `CMAltimeter` relative and absolute altitude, Android pressure sensor
-- 🏃 **Motion Activity**: still / walking / running / cycling / automotive with confidence (iOS `CMMotionActivityManager`, Android Activity Recognition transitions), permission helpers
-- 🛰️ **GNSS (Android)**: satellites (constellation, C/N0, elevation, azimuth, used in fix, almanac / ephemeris, carrier frequency), time to first fix, NMEA, hardware model / year, capabilities, and opt-in raw measurements, navigation messages, and antenna info (Android 11+)
+- 🏃 **Motion Activity**: still / walking / running / cycling / automotive with confidence (iOS `CMMotionActivityManager`, Android Activity Recognition transitions), one reading on demand, seven days of history (iOS), permission helpers
+- 🛰️ **GNSS (Android)**: satellites (constellation, C/N0, elevation, azimuth, used in fix, almanac / ephemeris, carrier frequency), time to first fix, NMEA, hardware model / year, capabilities, and opt-in raw measurements (with full tracking and interval), navigation messages, and antenna info (Android 11+)
 
 ### Geocoding and Utilities
 
-- 🏠 **Geocoding**: forward and reverse, structured addresses, locale; iOS 26 `MKGeocodingRequest` / `MKReverseGeocodingRequest` with `CLGeocoder` before; Android `Geocoder` with the API 33 async listener
+- 🏠 **Geocoding**: forward and reverse, structured addresses, locale, search area; iOS 26 `MKGeocodingRequest` / `MKReverseGeocodingRequest` with `CLGeocoder` before; Android `Geocoder` with the API 33 async listener
 - 📏 **Geodesy**: `getDistance()` (WGS84 Vincenty), `getBearing()`, `getDestination()`, `isPointWithinRadius()`
 - 🧪 **Mock Locations (Android)**: test provider and fused mock mode for development builds
 - 🧭 **Capability Reporting**: `getCapabilities()` reports what this device and OS can do
@@ -254,32 +261,35 @@ Android 14+ refuses a `location` foreground service without `FOREGROUND_SERVICE_
 | --- | --- | --- | --- |
 | Foreground / background permission | ✅ | ✅ | iOS: when-in-use, always (provisional flow when nothing is granted yet; one-time upgrade prompt from when-in-use). Android: fine/coarse, then `ACCESS_BACKGROUND_LOCATION` (Android 10 dialog, Android 11+ settings page). |
 | Precise vs approximate | ✅ | ✅ | iOS 14+ accuracy authorization and `requestTemporaryFullAccuracy()` (needs `NSLocationTemporaryUsageDescriptionDictionary`). Android fine vs coarse; `requestForegroundPermission({ precise: false })` asks for coarse only. |
+| System location button | ✅ | ✅ | `LocationButton`. iOS 15+ `CLLocationButton`. Android 17+ system button (needs `USE_LOCATION_BUTTON`); below that a plain button that shows the permission dialog. |
 | Rationale / settings shortcuts | ➖ | ✅ | `shouldShowRationale()` is Android-only (iOS returns `false`). iOS has no public deep link to Location Services; `openLocationSettings()` opens the app's Settings page. |
 | Location settings resolution dialog | ❌ | ✅ | Google Play services `SettingsClient`. iOS shows its own "turn on Location Services" alert; `checkLocationSettings()` reports services + permission there. |
 | Provider status / provider change events | ➖ | ✅ | Android reports gps / network / passive / fused and airplane mode, and emits `providerChanged` / `airplaneModeChanged`. iOS reports the services switch only (`providers: ['corelocation']`) and emits `providerChanged` with authorization changes. |
+| Provider choice and properties | ❌ | ✅ | `provider` option on positions, watches, and background updates; `getProviderDetails()`. iOS always uses Core Location. |
 | `CLServiceSession` / `CLBackgroundActivitySession` | ✅ | ❌ | iOS 18 / iOS 17. Android returns `{ supported: false }`. |
 | Current / last known position | ✅ | ✅ | Android uses the Fused Location Provider, or LocationManager when Google Play services is missing. |
 | Continuous updates | ✅ | ✅ | Interval, fastest interval, batching, max update age, and granularity are Android-only; activity type and auto-pause are iOS-only. |
 | iOS 17+ live updates | ✅ | ❌ | `watchPosition(..., { useLiveUpdates: true })`; diagnostics need iOS 18. |
 | Location availability events | ❌ | ✅ | Android `LocationCallback.onLocationAvailability`. |
-| Ellipsoidal / MSL altitude, floor | ✅ | ✅ | Ellipsoidal altitude and floor on iOS; MSL altitude on Android 14+. |
+| Ellipsoidal / MSL altitude, floor | ✅ | ✅ | Both altitudes on both platforms: iOS 15+ reports both; Android reports the ellipsoidal one, and MSL on Android 14+ when the provider has it or through `getMslAltitude()`. Floor on iOS. |
 | Mock / simulated detection | ✅ | ✅ | iOS 15+ `isSimulatedBySoftware` / `isProducedByAccessory`; Android `isMock`. |
 | Mock location provider | ❌ | ✅ | Android development builds, with the app selected as the mock location app. On iOS use an Xcode GPX scheme. |
 | Background updates | ✅ | ✅ | iOS: `location` background mode. Android: `location` foreground service (Android 14+ needs `FOREGROUND_SERVICE_LOCATION`) or PendingIntent delivery (throttled to a few updates per hour in the background). |
 | Significant-change monitoring | ✅ | ➖ | Android has no equivalent API; the package uses a low-power ~500 m / 5 min PendingIntent request. |
 | Visits (`CLVisit`) | ✅ | ❌ | No Android equivalent; rejects with `E_UNSUPPORTED`. |
-| Deferred / batched delivery | ✅ | ✅ | `batchSize` / `batchIntervalMs` buffer fixes natively on both platforms and hand them to JavaScript in one call (`subscribeToPositionBatches()`, `flushLocations()`). Android also has hardware batching (`maxUpdateDelayMs`, flushed by `flushLocations()`). The buffer is in memory: Android PendingIntent mode, where the process can die between fixes, uses `maxUpdateDelayMs` only. |
+| Deferred / batched delivery | ✅ | ✅ | `batchSize` / `batchIntervalMs` / `batchDistance` buffer fixes natively on both platforms and hand them to JavaScript in one call (`subscribeToPositionBatches()`, `flushLocations()`). Android also has hardware batching (`maxUpdateDelayMs`, flushed by `flushLocations()`). The buffer is in memory: Android PendingIntent mode, where the process can die between fixes, uses `maxUpdateDelayMs` only. |
 | Pause when stationary | ✅ | ✅ | `pauseWhenStationary` on watches and background updates. iOS: drops to 3 km accuracy with no deliveries (updates stay on, so the app keeps running in the background). Android: drops to a passive request. Needs motion permission; ignored with `useLiveUpdates` (iOS pauses live updates itself). Emits `locationUpdatesPaused` / `locationUpdatesResumed` with `source: 'motion'`. |
-| Motion activity | ✅ | ✅ | iOS `CMMotionActivityManager` (every change, low / medium / high confidence; needs `NSMotionUsageDescription`). Android Activity Recognition transition API (Google Play services, `ACTIVITY_RECOGNITION` on Android 10+): reported on each confident transition, `confidence: 'high'`. |
+| Motion activity | ✅ | ✅ | iOS `CMMotionActivityManager` (every change, low / medium / high confidence; needs `NSMotionUsageDescription`). Android Activity Recognition transition API (Google Play services, `ACTIVITY_RECOGNITION` on Android 10+): reported on each confident transition, `confidence: 'high'`; `getCurrentMotionActivity()` samples once, with a confidence. |
+| Motion activity history | ✅ | ❌ | `getMotionActivityHistory()`: Core Motion keeps seven days. Android keeps none. |
 | Headless / terminated delivery | ✅ | ✅ | iOS relaunches for significant changes, visits, and regions (not for standard updates). Android Headless JS from receivers and the foreground service. |
 | Resume after reboot | ➖ | ✅ | Android `BOOT_COMPLETED` (needs `RECEIVE_BOOT_COMPLETED`). iOS resumes significant changes, visits, and regions itself; background updates resume when the app next launches. |
 | Location push | ✅ | ❌ | iOS 15+ APNs `location` pushes wake your Location Push Service Extension (needs the `com.apple.developer.location.push` entitlement and Always access). Android has no equivalent; use an FCM data message and `getCurrentPosition()`. |
 | Geofencing | ✅ | ✅ | iOS: 20 regions per app (shared with beacon regions), `CLMonitor` on iOS 17+, region monitoring before. Android: 100 per app, fine + background permission on Android 10+. |
 | Geofence dwell | ✅ | ✅ | Android native `loiteringDelay`; iOS timer after entry (only while the process runs). |
 | iBeacon ranging / monitoring | ✅ | ❌ | Android has no iBeacon API; scan BLE advertisements instead (for example with munim-bluetooth). |
-| Compass heading | ✅ | ✅ | Android 13+ Fused Orientation Provider when Google Play services is present, otherwise the rotation-vector sensor. |
+| Compass heading | ✅ | ✅ | Android 13+ Fused Orientation Provider when Google Play services is present, otherwise the rotation-vector sensor. `orientation: 'interface'` follows the UI's rotation (iOS 27 `headingBody`, interface orientation before; display rotation on Android). |
 | Altimeter | ✅ | ✅ | iOS `CMAltimeter` (absolute altitude on iOS 15+, needs `NSMotionUsageDescription`). Android pressure sensor (standard-atmosphere estimate). |
-| GNSS status, NMEA, raw measurements | ❌ | ✅ | iOS has no public GNSS API. Raw measurements and navigation messages are opt-in. |
+| GNSS status, NMEA, raw measurements | ❌ | ✅ | iOS has no public GNSS API. Raw measurements and navigation messages are opt-in. `fullTracking` needs Android 12, `measurementIntervalMs` Android 13, signal types and most capability flags Android 14, per-satellite code type and time Android 17. |
 | GNSS antenna info | ❌ | ✅ | Android 11+ `GnssAntennaInfo` (phase-centre offsets), opt-in with `startGnssUpdates({ antennaInfo: true })`; rejects with `E_UNSUPPORTED` when the chipset does not report it. |
 | Geocoding | ✅ | ✅ | iOS 26+ MapKit requests, `CLGeocoder` before (deprecated in iOS 26). Android `Geocoder` needs a backend (Google Play services devices). |
 
@@ -413,6 +423,7 @@ const subscription = subscribeToPositionBatches(
     batchSize: 20, // hand over every 20 fixes...
     batchIntervalMs: 60_000, // ...or 60 s after the first buffered one
     maxUpdateDelayMs: 60_000, // Android: let the GNSS chip batch while the CPU sleeps
+    batchDistance: 500, // ...or once they cover 500 m
     pauseWhenStationary: true, // low-power request while the device is still
   }
 )
@@ -425,6 +436,21 @@ The same options work for `watchPosition()` (its callback still runs once per
 fix) and `startBackgroundUpdates()`. `pauseWhenStationary` needs motion
 permission (`requestMotionPermission()`); without it the request is left as is
 and a `motionActivityError` event says why.
+
+### System location button
+
+```tsx
+import { getCurrentPosition, LocationButton } from 'munim-location'
+
+<LocationButton
+  label="shareCurrentLocation"
+  cornerRadius={24}
+  style={{ width: 260, height: 48 }}
+  onPermissionResult={async (granted) => {
+    if (granted) send(await getCurrentPosition())
+  }}
+/>
+```
 
 ### Motion activity
 
@@ -475,6 +501,8 @@ console.log(address?.formattedAddress)
 
 ## Migrating from expo-location
 
+> Coming from `@react-native-community/geolocation` or web code? Import `geolocation` instead; it has the same functions and callbacks. See [Web Geolocation API](#web-geolocation-api).
+
 munim-location covers everything an app usually takes from `expo-location` (and `expo-task-manager` for location tasks), plus iOS location pushes. The main differences:
 
 - **Flat locations.** A `Location` is flat: `location.latitude`, not `location.coords.latitude`.
@@ -491,20 +519,31 @@ munim-location covers everything an app usually takes from `expo-location` (and 
 | `requestForegroundPermissionsAsync()` | `requestForegroundPermission()` | Resolves with the new `PermissionStatus`. |
 | `getBackgroundPermissionsAsync()` | `getPermissionStatus()` | `status === 'granted'` → `background`; `canAskAgain` → `canAskAgainBackground` (`false` after the one iOS Always request, or after Android "don't ask again" for background). |
 | `requestBackgroundPermissionsAsync()` | `requestBackgroundPermission()` | iOS one-time upgrade prompt; Android 11+ opens the app's location settings page. |
+| `useForegroundPermissions()`, `useBackgroundPermissions()`, `useMotionActivityPermissions()` | `useForegroundPermission()`, `useBackgroundPermission()`, `useMotionPermission()` | Same `[permission, request, get]` result and `{ get, request }` options. |
 | `PermissionStatus.GRANTED` | `permission.foreground` / `permission.background` | `permission.status` is `notDetermined`, `restricted`, `denied`, `whenInUse`, or `always`. |
 | `hasServicesEnabledAsync()` | `isLocationServicesEnabled()` | |
 | `enableNetworkProviderAsync()` | `requestLocationSettingsResolution({ priority: 'balanced' })` | Android shows the same Google Play services dialog and resolves whether the settings are satisfied (it does not reject when the user declines). iOS resolves whether location is usable. |
+| `getProviderStatusAsync()` | `getProviderStatus()` | `gpsAvailable` → `gpsEnabled`, and so on; `backgroundModeEnabled` → `getCapabilities()`'s `backgroundLocationModeEnabled`. |
+| `isBackgroundLocationAvailableAsync()` | `getCapabilities()` | `backgroundLocationModeEnabled`. |
+| `LocationOptions.mayShowUserSettingsDialog` | `requestLocationSettingsResolution()` | The dialog is never shown as a side effect of asking for a position; call this first. |
 | `Accuracy.Lowest` / `Low` / `Balanced` / `High` / `Highest` / `BestForNavigation` | `Accuracy.Lowest` / `Low` / `Balanced` / `High` / `Highest` / `BestForNavigation` | Same meaning: `threeKilometers`, `kilometer`, `hundredMeters`, `nearestTenMeters`, `best`, `bestForNavigation`, and the same Android priorities. |
 | `getLastKnownPositionAsync({ maxAge, requiredAccuracy })` | `getLastKnownPosition({ maximumAgeMs, requiredAccuracy })` | Resolves `undefined` (not `null`) when nothing qualifies. |
 | `getCurrentPositionAsync({ accuracy, timeInterval })` | `getCurrentPosition({ accuracy, timeoutMs, maximumAgeMs })` | `timeInterval` has no equivalent (it only set an Android request interval); use `timeoutMs` (default 30 s) for a deadline, also in headless code. |
 | `watchPositionAsync({ accuracy, timeInterval, distanceInterval }, callback)` | `subscribeToPosition(callback, { accuracy, intervalMs, distanceFilter })` | Returns `{ watchId, remove() }`. An error callback is the third argument. `watchPosition()` / `clearWatch()` is the id-based form. |
 | `LocationSubscription.remove()` | `LocationSubscription.remove()` | Calling it twice is safe. |
 | `watchHeadingAsync(callback)` | `subscribeToHeading(callback, options?)` | `magHeading` → `magneticHeading`, `trueHeading` (also `-1` until a fix is known), `accuracy` → `headingAccuracy`. `heading.trueHeading >= 0 ? heading.trueHeading : heading.magneticHeading` works as before. |
+| `getHeadingAsync()` | `getCurrentHeading()` | |
+| `getMotionActivityPermissionsAsync()`, `requestMotionActivityPermissionsAsync()` | `getMotionPermission()`, `requestMotionPermission()` | Resolve with a string such as `'granted'`. |
+| `getMotionActivityAsync()` | `getCurrentMotionActivity()` | One `{ type, confidence, timestamp }` (the likeliest activity) instead of a record of all of them; `stationary` → `still`. |
+| `watchMotionActivityAsync(callback)` | `subscribeToMotionActivity(callback)` | |
+| `installWebGeolocationPolyfill()` | `installGeolocationPolyfill()` | |
+| `deferredUpdatesInterval`, `deferredUpdatesDistance` | `batchIntervalMs`, `batchDistance` | Whichever is reached first hands the batch over (Expo waits for both). |
 | `startLocationUpdatesAsync(task, options)` | `startBackgroundUpdates(options)` | Locations arrive in the background handler as `{ name: 'backgroundLocation', payload: { locations } }`. Android options (foreground service notification) go in `options.android`. |
 | `hasStartedLocationUpdatesAsync(task)` | `getBackgroundStatus().running` | Synchronous. |
 | `stopLocationUpdatesAsync(task)` | `stopBackgroundUpdates()` | |
 | `startGeofencingAsync(task, regions)` | `removeAllGeofences()` then `addGeofences(regions)` | `addGeofence()` replaces a region with the same identifier, so re-adding one moves it. Region fields: `notifyOnEnter` → `notifyOnEntry`, `notifyOnExit`, `identifier`, `latitude`, `longitude`, `radius`. |
 | `stopGeofencingAsync(task)` | `removeAllGeofences()` | |
+| `hasStartedGeofencingAsync(task)` | `getMonitoredGeofences()` | Not empty while regions are monitored. |
 | `TaskManager.defineTask(task, ({ data: { eventType, region } }) => ...)` | `registerBackgroundHandler((event) => ...)` | `event.name === 'geofenceTransition'`; `GeofencingEventType.Enter` / `Exit` → `event.payload.transition === 'enter'` / `'exit'`; `region.identifier` → `event.payload.identifier`. Call it at the top level of `index.ts`. |
 | `reverseGeocodeAsync({ latitude, longitude })` | `reverseGeocode({ latitude, longitude })` | Field names below. |
 | `geocodeAsync(address)` | `geocode(address)` | Results carry `latitude` / `longitude`. |
@@ -658,6 +697,36 @@ Android `shouldShowRequestPermissionRationale` for `fine` (default), `coarse`, o
 
 Open the app's settings page, or Android's Location settings (iOS opens the app's settings page for both).
 
+#### `useForegroundPermission(options?)`, `useBackgroundPermission(options?)`, `useMotionPermission(options?)`
+
+React hooks that return `[permission, request, get]`. `permission` is `null` until it was read; the location hooks also follow `authorizationChanged`. Options: `get` (default `true`: read on mount) and `request` (default `false`: ask on mount).
+
+```tsx
+const [permission, request] = useForegroundPermission()
+if (permission && !permission.foreground) return <Button title="Allow location" onPress={request} />
+```
+
+#### `LocationButton`
+
+A React component that shows the system's location button. Because the system draws it, a tap is consent: the app gets location access for this session without the usual permission dialog.
+
+- **iOS 15+**: `CLLocationButton`, when-in-use access until the app is no longer in use. iOS confirms with an alert the first time.
+- **Android 17+**: the system location button, precise location for the session. Declare `android.permission.USE_LOCATION_BUTTON` (Expo: `isAndroidLocationButtonEnabled`).
+- **Android 16 and below**, or without that permission: a plain button that shows the normal permission dialog. `getCapabilities()` reports `systemLocationButtonAvailable`.
+
+| Prop | Default | Notes |
+| --- | --- | --- |
+| `label` | `currentLocation` | `none` (icon only), `currentLocation`, `useCurrentLocation`, `sendCurrentLocation`, `sendMyCurrentLocation`, `shareCurrentLocation`, `shareMyCurrentLocation`, `nearMyLocation`, `nearYourLocation`. The system writes and translates the text; a wording the platform lacks shows its closest one. |
+| `icon` | `arrowFilled` | iOS: `arrowFilled`, `arrowOutline`, `none`. |
+| `backgroundColor`, `textColor` | blue, white | `textColor` also tints the iOS arrow. Platform colours are not supported. |
+| `iconColor`, `strokeColor`, `strokeWidth`, `pressedCornerRadius` | from the above | Android. `strokeWidth` is at most 3. |
+| `cornerRadius` | `12` | |
+| `fontSize` | system size | iOS and the plain Android button. |
+| `fallbackLabel` | English text for `label` | Text of the plain Android button; pass a translated one. |
+| `onPermissionResult` | | `(granted: boolean)` after a tap. Take the fix here. |
+| `onError` | | Android: `(error: LocationError)` when the system button could not be shown; the plain one replaces it. |
+| `style` | 48 high | Set a width. Both systems ignore taps on a button that is smaller than 48 × 48 (Android), covered, clipped, or low in contrast. |
+
 ### Services and Settings
 
 #### `isLocationServicesEnabled()`
@@ -667,6 +736,10 @@ Open the app's settings page, or Android's Location settings (iOS opens the app'
 #### `getProviderStatus()`
 
 **Returns:** `Promise<ProviderStatus>` — `{ locationServicesEnabled, gpsEnabled, networkEnabled, passiveEnabled, fusedEnabled, airplaneModeOn, providers }`.
+
+#### `getProviderDetails()`
+
+Android: every LocationManager provider. **Returns:** `Promise<ProviderDetails[]>` — `{ name, enabled, accuracy, powerUsage, supportsAltitude, supportsSpeed, supportsBearing, requiresSatellite, requiresNetwork, requiresCell, hasMonetaryCost }`. An empty array on iOS.
 
 #### `checkLocationSettings(options?)`
 
@@ -698,6 +771,9 @@ One-shot position.
 - `maximumAgeMs?` (default `0`): accept a cached fix this fresh.
 - `granularity?` (`permissionLevel` | `fine` | `coarse`; Android)
 - `durationMs?`: Android `CurrentLocationRequest` duration (defaults to `timeoutMs`).
+- `provider?` (Android, default `auto`): `auto` (Google Play services when present, else the platform), `playServices` (rejects with `E_UNSUPPORTED` without it), `platform` (LocationManager's best enabled provider), or one LocationManager provider: `fused`, `gps`, `network`, `passive` (rejects with `E_LOCATION_UNAVAILABLE` when it is off).
+
+With approximate location iOS resolves with the first fix, since no better one will come.
 
 **Returns:** `Promise<Location>`
 
@@ -715,7 +791,7 @@ The most recent cached fix, filtered by `maximumAgeMs` and `requiredAccuracy` (m
 
 Continuous updates; returns a watch id.
 
-**Options** (all optional): `accuracy`, `priority`, `granularity`, `distanceFilter` (metres), `intervalMs` (default `5000`), `fastestIntervalMs`, `maxUpdateDelayMs` (Android batching), `minUpdateAgeMs`, `maxUpdates`, `waitForAccurateLocation` (Android), `activityType` (`other` | `automotiveNavigation` | `fitness` | `otherNavigation` | `airborne` | `maritime`; iOS, `maritime` needs iOS 27), `pausesLocationUpdatesAutomatically` (iOS), `useLiveUpdates` (iOS 17+ `CLLocationUpdate.liveUpdates`), `allowsBackgroundLocationUpdates` and `showsBackgroundLocationIndicator` (iOS), `batchSize` / `batchIntervalMs` (native delivery batching, both platforms; default `0` = every fix right away), `pauseWhenStationary` (both platforms, default `false`; see [Battery-friendly tracking](#battery-friendly-tracking)).
+**Options** (all optional): `accuracy`, `priority`, `granularity`, `distanceFilter` (metres), `intervalMs` (default `5000`), `fastestIntervalMs`, `maxUpdateDelayMs` (Android batching), `minUpdateAgeMs`, `maxUpdates`, `waitForAccurateLocation` (Android), `activityType` (`other` | `automotiveNavigation` | `fitness` | `otherNavigation` | `airborne` | `maritime`; iOS, `maritime` needs iOS 27), `pausesLocationUpdatesAutomatically` (iOS), `useLiveUpdates` (iOS 17+ `CLLocationUpdate.liveUpdates`), `allowsBackgroundLocationUpdates` and `showsBackgroundLocationIndicator` (iOS), `batchSize` / `batchIntervalMs` / `batchDistance` (native delivery batching, both platforms; default `0` = every fix right away), `provider` (Android; see [`getCurrentPosition()`](#getcurrentpositionoptions)), `pauseWhenStationary` (both platforms, Google Play services only on Android, default `false`; see [Battery-friendly tracking](#battery-friendly-tracking)).
 
 `onLocation` runs once per fix, also when fixes arrive as a batch. On Android a watch opens with a one-shot request at the same priority (a cached fix no older than `minUpdateAgeMs`, or twice `intervalMs` and at least 10 s, else a new one), because Google Play services throttles continuous requests while the device lies still and the first streamed fix can take 20 s or more; that fix counts as the first delivery (`maxUpdates`, `distanceFilter`) and is dropped if the stream delivered first. iOS delivers the first fix promptly by itself. `distanceFilter` always lets the first fix through, then only fixes at least that far from the last delivered one (Android applies it in the library rather than with `setMinUpdateDistanceMeters`, which can withhold every fix from a device that does not move).
 
@@ -725,7 +801,7 @@ Continuous updates; returns a watch id.
 
 #### `subscribeToPositionBatches(onLocations, options?, onError?)`
 
-Like `subscribeToPosition()`, but `onLocations` receives each native batch at once (oldest first): one JavaScript wake-up per `batchSize` fixes (default `10`) or per `batchIntervalMs` after the first buffered fix (default `30000`). Returns `{ watchId, remove() }`.
+Like `subscribeToPosition()`, but `onLocations` receives each native batch at once (oldest first): one JavaScript wake-up per `batchSize` fixes (default `10`) per `batchIntervalMs` after the first buffered fix (default `30000`), or once the fixes cover `batchDistance` metres (default `0` = off). Returns `{ watchId, remove() }`.
 
 #### `flushLocations()`
 
@@ -742,9 +818,9 @@ interface Location {
   latitude: number
   longitude: number
   altitude?: number            // iOS: MSL; Android: WGS84 ellipsoid
-  ellipsoidalAltitude?: number // iOS 15+
-  mslAltitude?: number         // Android 14+
-  mslAltitudeAccuracy?: number // Android 14+
+  ellipsoidalAltitude?: number // iOS 15+, Android
+  mslAltitude?: number         // iOS, Android 14+ (when reported)
+  mslAltitudeAccuracy?: number // iOS, Android 14+
   horizontalAccuracy: number
   verticalAccuracy?: number
   speed?: number               // m/s
@@ -763,6 +839,16 @@ interface Location {
 }
 ```
 
+#### `getMslAltitude(location)`
+
+Altitude above mean sea level, the one people expect to see. Returns the location's own `mslAltitude` when it has one (always on iOS); otherwise Android 14+ converts the ellipsoidal altitude with the system's geoid model, which can differ from it by up to about 100 m. **Returns:** `Promise<{ altitude, accuracy? }>`. Rejects with `E_UNSUPPORTED` below Android 14.
+
+#### Web Geolocation API
+
+`geolocation` has the functions of the web's `navigator.geolocation` and `@react-native-community/geolocation`: `getCurrentPosition(success, error?, options?)`, `watchPosition(success, error?, options?)`, `clearWatch(id)`, `requestAuthorization(success?, error?)`, `setRNConfiguration({ skipPermissionRequests, authorizationLevel, locationProvider, enableBackgroundLocationUpdates })`, and `stopObserving()` (ends the watches started through it). It asks for permission by itself unless `skipPermissionRequests` is set. Options: `timeout` (default 10 minutes), `maximumAge` (default `0`, as on the web), `enableHighAccuracy`, `distanceFilter` (default `0`), `interval`, `fastestInterval`, `useSignificantChanges`. Errors carry `code` 1 (permission denied), 2 (unavailable), or 3 (timeout). `coords.altitude` is `Location.altitude`.
+
+`installGeolocationPolyfill()` puts it at `navigator.geolocation` for web libraries.
+
 ### Background
 
 #### `registerBackgroundHandler(handler)`
@@ -775,10 +861,11 @@ Read or drop events persisted while no JavaScript listener was attached (at most
 
 #### `startBackgroundUpdates(options?)`
 
-Continuous updates that keep running in the background and arrive as `backgroundLocation`. Takes the `watchPosition` options (with `allowsBackgroundLocationUpdates: true` and `intervalMs: 10000` by default; `batchSize` / `batchIntervalMs` group the fixes into fewer `backgroundLocation` events and headless tasks, and `pauseWhenStationary` saves battery while the device is still) plus `android`:
+Continuous updates that keep running in the background and arrive as `backgroundLocation`. Takes the `watchPosition` options (with `allowsBackgroundLocationUpdates: true` and `intervalMs: 10000` by default; `batchSize` / `batchIntervalMs` / `batchDistance` group the fixes into fewer `backgroundLocation` events and headless tasks, and `pauseWhenStationary` saves battery while the device is still) plus `android`:
 
 - `mode` (`foregroundService` default | `pendingIntent`)
 - `notificationTitle`, `notificationText`, `notificationChannelId`, `notificationChannelName`, `notificationIconResourceName`, `notificationColor` (`#RRGGBB`)
+- `provider` other than `auto` / `playServices` works with `foregroundService` only
 - `restartOnBoot` (default `false`), `stopOnTaskRemoved` (default `false`)
 
 **Returns:** `Promise<boolean>`
@@ -809,6 +896,7 @@ iOS `CLVisit` monitoring; visits arrive as `visit` with `arrivalTimestamp` / `de
 - `notifyOnEntry?` (default `true`), `notifyOnExit?` (default `true`), `notifyOnDwell?` (default `false`), `loiteringDelayMs?` (default `30000`)
 - `expirationMs?` (default `0` = never)
 - `notifyOnStartIfInside?` (default `false`): emit `enter` right away when already inside.
+- `notificationResponsivenessMs?` (Android, default `0`): how late a transition may be reported. A few minutes save a lot of battery.
 
 Re-adding an identifier replaces it. Transitions arrive as `geofenceTransition` (`enter`, `exit`, `dwell`), state determinations as `geofenceState`.
 
@@ -834,13 +922,13 @@ Results arrive as `beaconsRanged` (`{ identifier, beacons: [{ uuid, major, minor
 
 #### `startBeaconMonitoring({ identifier, uuid, major?, minor?, notifyEntryStateOnDisplay? })`, `stopBeaconMonitoring(identifier)`
 
-Beacon-region transitions arrive as `geofenceTransition` with `kind: 'beacon'`.
+Beacon-region transitions arrive as `geofenceTransition` with `kind: 'beacon'` and, on iOS 17+, `beacon: { uuid, major?, minor? }`: which beacon it was when the region accepts any `major` / `minor`.
 
 ### Heading and Altitude
 
 #### `startHeadingUpdates(options?)`, `stopHeadingUpdates()`
 
-Compass updates as `heading` events (`{ magneticHeading, trueHeading, headingAccuracy, x?, y?, z?, timestamp, source }`). Options: `headingFilter` (degrees, default `1`), `orientation` (`portrait`, `portraitUpsideDown`, `landscapeLeft`, `landscapeRight`, `faceUp`, `faceDown`), `showsCalibrationDisplay` (iOS, default `true`), `useFusedOrientation` (Android 13+, default `true`), `samplingPeriodMs` (Android, default `100`). `trueHeading` is `-1` until a location fix is known.
+Compass updates as `heading` events (`{ magneticHeading, trueHeading, headingAccuracy, x?, y?, z?, conservativeHeadingAccuracy?, attitude?, timestamp, source }`; the two optional ones come from Android's Fused Orientation Provider). Options: `headingFilter` (degrees, default `1`), `orientation` (`portrait`, `portraitUpsideDown`, `landscapeLeft`, `landscapeRight`, `faceUp`, `faceDown`, or `interface` to follow the way your UI is rotated), `showsCalibrationDisplay` (iOS, default `true`), `useFusedOrientation` (Android 13+, default `true`), `samplingPeriodMs` (Android, default `100`). `trueHeading` is `-1` until a location fix is known.
 
 #### `subscribeToHeading(onHeading, options?)`
 
@@ -876,15 +964,23 @@ The same stream as `motionActivity` events. Rejects with `E_MOTION_PERMISSION_DE
 
 **Returns:** `Promise<MotionActivity | undefined>` — the latest activity this process has seen.
 
+#### `getCurrentMotionActivity(options?)`
+
+One reading of what the device is doing now, without running updates. `options.timeoutMs` defaults to `15000`. **Returns:** `Promise<MotionActivity>` (`E_LOCATION_TIMEOUT` when none arrives). Android samples Activity Recognition once, so unlike the transition stream it answers right away and has a `low` / `medium` / `high` confidence.
+
+#### `getMotionActivityHistory({ from, to? })`
+
+iOS: the activities between two times (epoch ms or `Date`; `to` defaults to now), oldest first. Core Motion records them for seven days, also while the app is not running. Android rejects with `E_UNSUPPORTED`.
+
 ### GNSS (Android)
 
 #### `getGnssInfo()`
 
-**Returns:** `Promise<GnssInfo>` — `{ supported, hardwareModelName?, yearOfHardware?, hasMeasurements, hasNavigationMessages, hasAntennaInfo, hasSatelliteBlocklist, hasMeasurementCorrections, hasLowPowerMode, hasSatellitePvt, hasAccumulatedDeltaRange }`. iOS returns `supported: false`.
+**Returns:** `Promise<GnssInfo>` — `{ supported, hardwareModelName?, yearOfHardware?, hasMeasurements, hasNavigationMessages, hasAntennaInfo, hasSatelliteBlocklist, hasMeasurementCorrections, hasLowPowerMode, hasSatellitePvt, hasAccumulatedDeltaRange, capabilities, signalTypes }`. `capabilities` lists further supported `GnssCapabilities` flags (Android 14+: `msb`, `msa`, `scheduling`, `measurementCorrelationVectors`, `powerMultibandTracking`, ...; Android 17: `engineRestartAfterPowerModeChange`), `signalTypes` the `{ constellation, carrierFrequencyHz, codeType }` the chipset can track. iOS returns `supported: false`.
 
 #### `startGnssUpdates(options?)`, `stopGnssUpdates()`
 
-Needs fine location and keeps a GPS request open while running (GNSS callbacks only report while the engine runs). Options: `status` (default `true`: `gnssStatus`, `gnssFirstFix`, `gnssStarted`, `gnssStopped`), `nmea` (`nmea`), the opt-in high-rate streams `measurements` (`gnssMeasurements`) and `navigationMessages` (`gnssNavigationMessage`), and `antennaInfo` (Android 11+, `gnssAntennaInfo`: carrier frequency and phase-centre offset per antenna; rejects with `E_UNSUPPORTED` when the chipset does not report it). iOS rejects with `E_UNSUPPORTED`.
+Needs fine location and keeps a GPS request open while running (GNSS callbacks only report while the engine runs). Options: `status` (default `true`: `gnssStatus`, `gnssFirstFix`, `gnssStarted`, `gnssStopped`), `nmea` (`nmea`), the opt-in high-rate streams `measurements` (`gnssMeasurements`) and `navigationMessages` (`gnssNavigationMessage`), and `antennaInfo` (Android 11+, `gnssAntennaInfo`: carrier frequency and phase-centre offset per antenna; rejects with `E_UNSUPPORTED` when the chipset does not report it). With `measurements`: `fullTracking` (Android 12+) turns off duty cycling and `measurementIntervalMs` (Android 13+) sets the interval. The measurement clock has `timeNanosExact` and `fullBiasNanosExact` as text, because a JavaScript number loses up to 128 ns (38 m) of them. iOS rejects with `E_UNSUPPORTED`.
 
 ### Geocoding
 
@@ -892,7 +988,7 @@ Needs fine location and keeps a GPS request open while running (GNSS callbacks o
 
 #### `reverseGeocode({ latitude, longitude }, options?)`
 
-**Options:** `locale` (BCP-47, default device locale), `maxResults` (default `5`), `provider` (iOS: `auto` = MapKit on iOS 26+ and `CLGeocoder` before, `clgeocoder`, `mapkit`).
+**Options:** `locale` (BCP-47, default device locale), `maxResults` (default `5`), `provider` (iOS: `auto` = MapKit on iOS 26+ and `CLGeocoder` before, `clgeocoder`, `mapkit`), and for `geocode()` `region` (`{ latitude, longitude, radius }` in metres: iOS prefers results there, Android returns only those).
 
 **Returns:** `Promise<Address[]>` — `{ latitude?, longitude?, name?, streetNumber?, street?, subLocality?, locality?, subAdministrativeArea?, administrativeArea?, postalCode?, country?, isoCountryCode?, timeZone?, formattedAddress?, shortAddress?, areasOfInterest?, inlandWater?, ocean?, phone?, url? }`. No results resolve to an empty array.
 
@@ -926,7 +1022,7 @@ Services on, permission granted, and (Android) a provider able to report.
 
 #### `getCapabilities()`
 
-**Returns:** `Promise<LocationCapabilities>` — `platform`, `osVersion`, `locationServicesEnabled`, `headingAvailable`, `significantChangeAvailable`, `visitsAvailable`, `regionMonitoringAvailable`, `maxMonitoredRegions`, `geofencingEngine` (`clmonitor`, `regionMonitoring`, `geofencingClient`, `none`), `beaconRangingAvailable`, `beaconMonitoringAvailable`, `liveUpdatesAvailable`, `serviceSessionAvailable`, `backgroundActivitySessionAvailable`, `temporaryFullAccuracyAvailable`, `altimeterAvailable`, `absoluteAltitudeAvailable`, `gnssStatusAvailable`, `nmeaAvailable`, `gnssMeasurementsAvailable`, `gnssNavigationMessagesAvailable`, `fusedLocationAvailable`, `fusedOrientationAvailable`, `geocoderAvailable`, `mockLocationAvailable`, `backgroundLocationModeEnabled`, `locationPushAvailable`, `motionActivityAvailable`, `gnssAntennaInfoAvailable`.
+**Returns:** `Promise<LocationCapabilities>` — `platform`, `osVersion`, `locationServicesEnabled`, `headingAvailable`, `significantChangeAvailable`, `visitsAvailable`, `regionMonitoringAvailable`, `maxMonitoredRegions`, `geofencingEngine` (`clmonitor`, `regionMonitoring`, `geofencingClient`, `none`), `beaconRangingAvailable`, `beaconMonitoringAvailable`, `liveUpdatesAvailable`, `serviceSessionAvailable`, `backgroundActivitySessionAvailable`, `temporaryFullAccuracyAvailable`, `altimeterAvailable`, `absoluteAltitudeAvailable`, `gnssStatusAvailable`, `nmeaAvailable`, `gnssMeasurementsAvailable`, `gnssNavigationMessagesAvailable`, `fusedLocationAvailable`, `fusedOrientationAvailable`, `geocoderAvailable`, `mockLocationAvailable`, `backgroundLocationModeEnabled`, `locationPushAvailable`, `motionActivityAvailable`, `gnssAntennaInfoAvailable`, `motionActivityHistoryAvailable`, `mslAltitudeConversionAvailable`, `systemLocationButtonAvailable`, `widgetUpdatesAuthorized` (iOS: the app's widgets may use location), `maxGeofenceRadius` (iOS clamps larger ones; `-1` on Android).
 
 #### `getDistance(from, to)`, `getBearing(from, to)`, `getDestination(from, bearing, distance)`, `isPointWithinRadius(point, center, radius)`
 
@@ -950,8 +1046,8 @@ Use `addEventListener(eventName, callback)`; it returns an unsubscribe function.
 | `significantLocationChange` | `{ locations }` |
 | `visit` | iOS: `{ latitude, longitude, horizontalAccuracy, arrivalTimestamp?, departureTimestamp? }` |
 | `backgroundLaunch` | `{ reason, timestamp }` — iOS `location` relaunch, Android `boot` / `packageReplaced` |
-| `geofenceTransition` | `{ identifier, transition, kind, timestamp, location? }` |
-| `geofenceState` | `{ identifier, state, kind }` |
+| `geofenceTransition` | `{ identifier, transition, kind, timestamp, location?, beacon? }` |
+| `geofenceState` | `{ identifier, state, kind, timestamp?, beacon? }`; iOS 18 adds the `CLMonitor` diagnostics (`authorizationDenied`, `accuracyLimited`, `conditionLimitExceeded`, `serviceSessionRequired`, ...) |
 | `geofenceError`, `geofenceExpired` | `{ code, message, identifier? }`, `{ identifier }` |
 | `beaconsRanged`, `beaconRangingError` | iOS ranging results and failures |
 | `heading`, `headingCalibrationNeeded` | Compass samples; calibration hint |
@@ -960,7 +1056,7 @@ Use `addEventListener(eventName, callback)`; it returns an unsubscribe function.
 | `serviceSessionDiagnostic`, `backgroundActivitySessionDiagnostic` | iOS 18 session diagnostics |
 | `locationSettingsResolved` | Android: `{ satisfied }` after the settings dialog |
 | `motionActivity`, `motionActivityError` | `{ type, confidence, timestamp }`; `{ code, message, source? }` (for example `pauseWhenStationary` without permission) |
-| `gnssAntennaInfo` | Android 11+: `{ antennas: [{ carrierFrequencyMHz, phaseCenterOffset: { x, xUncertainty, y, yUncertainty, z, zUncertainty }, hasPhaseCenterVariationCorrections, hasSignalGainCorrections }], timestamp }` |
+| `gnssAntennaInfo` | Android 11+: `{ antennas: [{ carrierFrequencyMHz, phaseCenterOffset: { x, xUncertainty, y, yUncertainty, z, zUncertainty }, hasPhaseCenterVariationCorrections, hasSignalGainCorrections, phaseCenterVariationCorrections?, signalGainCorrections? }], timestamp }`; the corrections are `{ deltaTheta, deltaPhi, corrections, uncertainties }` grids |
 
 ## 🔍 Troubleshooting
 
@@ -980,7 +1076,7 @@ Use `addEventListener(eventName, callback)`; it returns an unsubscribe function.
 - Apps built with Xcode 27 must adopt the UIScene lifecycle or they crash at launch on iOS 27 (Apple TN3187). Bare React Native apps need a `SceneDelegate`; see `example/ios/MunimLocationExample/AppDelegate.swift`. Expo SDK 57 apps set `expo-build-properties` → `ios.enableSceneSupport: true`.
 - With the scene lifecycle a launch URL is in `connectionOptions.urlContexts`, not in `launchOptions`; the example passes it on so `Linking.getInitialURL()` works.
 - `react-native-nitro-modules` 0.36/0.37 built with Xcode 27 crashes at launch on iOS 17 and older (margelo/nitro#1652); see the munim-bluetooth README for the `RuntimeError.hpp` patch until a fixed Nitro release ships.
-- iOS 26/27-only symbols (MapKit geocoding requests, `maritime` activity) compile only with Xcode 26 / 27; older Xcode builds fall back to the previous APIs.
+- iOS 26/27-only symbols (MapKit geocoding requests, `maritime` activity, `headingBody`) compile only with Xcode 26 / 27; older Xcode builds fall back to the previous APIs.
 
 ### Expo-Specific Issues
 
